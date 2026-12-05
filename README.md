@@ -91,16 +91,16 @@ The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.1.2.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
-| `core-api/build/libs/panda-core-api-0.1.2.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
-| `test-consumer/build/libs/test-consumer-0.1.2.jar` | Install on a test server to exercise dependent plugin startup. Look for `Acquired the PandaCore service` in its enable log. |
+| `core-plugin/build/libs/PandaCore-0.1.3.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.1.3.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.1.3.jar` | Install on a test server to exercise service discovery and scheduler teardown. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.1.2.jar
+└── PandaCore-0.1.3.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.
@@ -114,13 +114,15 @@ worker:
   queue-capacity: 256
 ```
 
-Set `worker.queue-capacity` to an unquoted integer from 1 to 4096. It is the maximum number of tasks that may wait for a worker. S2.3 will supply the scheduler. Restart the server to apply an edit. On success, the PandaCore logger reports the effective capacity. On failure, correct the file at the reported key or YAML location and restart.
+Set `worker.queue-capacity` to an unquoted integer from 1 to 4096. It limits how many tasks may wait behind the running worker. Restart the server to apply an edit. On success, the PandaCore logger reports the effective capacity. On failure, correct the file at the reported key or YAML location and restart.
 
 ## Developer API
 
 Declare `depend: [PandaCore]` in the consumer's `plugin.yml`. Import `dev.pandadevx.core.api.PandaCore` and call `getServer().getServicesManager().load(PandaCore.class)` during enable. A null result means the service is unavailable. The server plugin supplies the API classes at runtime. [Test consumer](test-consumer/src/main/java/dev/pandadevx/core/testconsumer/PandaCoreTestConsumer.java)
 
-The planned API exposes services for items, entities, assets, GUI, storage and scheduling. Contracts remain provisional during the internal alpha.
+Call `core.scheduler().openScope(this)` on the server thread to give tasks and listeners a lifetime tied to your plugin. Use `runLater` for a server-thread callback, `submit` for blocking I/O or pure computation with a server-thread completion, and `registerListener` with a dedicated Bukkit listener instance. A full worker queue rejects submissions immediately. Close a scope when its work ends. PandaCore also closes it when your plugin or PandaCore disables. [Scheduler contract](core-api/src/main/java/dev/pandadevx/core/api/TaskScope.java)
+
+Planned services cover items, entities, assets, GUI and storage. Contracts remain provisional during the internal alpha.
 
 ## Development roadmap
 

@@ -4,10 +4,23 @@ Use this page to resume work. Replace stale entries when the state changes. Keep
 
 | Field | Current state |
 | --- | --- |
-| Sprint status | M0 complete. S2.1 merged into `develop` at `698c1e8`. S2.2 passed its acceptance checks at `0.1.2`. |
-| Build verified | Java 21.0.8, Gradle 9.5.1. The clean build passed 10 YAML loader cases and 3 lifecycle tests. The plugin contains the default configuration. [Build commands and artifacts](../../README.md#getting-started) |
-| CI | S2.2 has local results. The [S2.1 pull request build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47543626323) passed. |
-| Next action | Review and merge S2.2, then start S2.3 at `0.1.3` for owner-scoped tasks and listeners. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+| Sprint status | M0 complete. S2.2 merged into `develop` at `a666a4e`. S2.3 passed its acceptance checks at `0.1.3`. |
+| Build verified | Java 21.0.8, Gradle 9.5.1. The offline clean build passed 10 YAML loader cases and 3 lifecycle tests. The API, plugin and test consumer JARs passed packaging checks. [Build commands and artifacts](../../README.md#getting-started) |
+| CI | See the S2.3 feature pull request for hosted checks. Its local and server verification is recorded below. |
+| Next action | Review and merge S2.3, then start S2.4 for text and metadata helpers. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+
+## S2.3 scheduler checks
+
+Implementation commit `d4aa35a`. Both servers used byte-identical copies of `PandaCore-0.1.3.jar`, SHA-256 `37fc49f8e6372f099189e120c5791d38a22353686bd8f5fc23b24e0c2ef5ca42`. The Minecraft 1.21.11 matrix used Paper 132 (`c5eb079`), Spigot `4598-Spigot-56165ca-d74c5d8`, Java 21.0.8 and PacketEvents 2.14.0.
+
+| Check | Observed result on both servers |
+| --- | --- |
+| Explicit owner closure | Two owners registered listeners and scheduled work. Closing one scope twice removed its queued worker, listener and delayed callback. Its running worker received interruption and returned without delivering a completion. The other scope kept receiving callbacks, including the original failure from a worker. |
+| Capacity and thread affinity | With one running worker and one queued job, another submission was rejected with the configured capacity. Closing the affected scope freed the queue slot. Background work ran off the server thread, while delayed callbacks, worker results and worker failures arrived on the server thread. |
+| Consumer plugin disable | Bukkit disabled the consumer with work outstanding. Its scope rejected new work, discarded the late completion and stopped receiving events. The other owner's listener and callbacks still ran. |
+| PandaCore disable | Bukkit disabled PandaCore with both scopes active. Neither scope delivered further events or callbacks, new work was rejected and Bukkit service discovery returned no provider. |
+
+Both starts on each server reached `Done` and exited normally on `stop`. [Smoke commands](../mvp/sprint2.md#scheduler-smoke-check)
 
 ## S2.2 configuration checks
 

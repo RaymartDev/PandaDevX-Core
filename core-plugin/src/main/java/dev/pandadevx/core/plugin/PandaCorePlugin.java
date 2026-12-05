@@ -1,7 +1,9 @@
 package dev.pandadevx.core.plugin;
 
 import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.platform.BukkitSchedulerService;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
+import dev.pandadevx.core.runtime.RuntimeSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,12 +24,21 @@ public final class PandaCorePlugin extends JavaPlugin {
         try {
             checkPacketEvents();
             saveDefaultConfig();
-            runtime = new PandaCoreRuntime(RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml")));
+            RuntimeSettings settings = RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml"));
+            BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
+            runtime = new PandaCoreRuntime(settings, scheduler);
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {
-                // Registration can notify listeners before it returns.
-                onClose.accept(() -> services.unregister(PandaCore.class, provider));
+                // Registration can notify listeners before it returns. Close scheduling before withdrawal.
+                onClose.accept(() -> {
+                    try {
+                        scheduler.close();
+                    } finally {
+                        services.unregister(PandaCore.class, provider);
+                    }
+                });
+                scheduler.start();
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);
             });
             getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());

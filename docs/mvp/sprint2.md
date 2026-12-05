@@ -1,6 +1,6 @@
 # Sprint 2 — Build the M1 runtime
 
-Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.2` build validates YAML settings before publishing the service. S2.3 will use `0.1.3` for owner-scoped scheduling and listeners. [S2.2 verification](../brain/handoff.md#s22-configuration-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.2` build validates YAML settings before publishing the service. The `0.1.3` build adds owner-scoped scheduling and listeners. [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
 
 ## Implementation order
 
@@ -10,13 +10,17 @@ Deliver a Bukkit service that a dependent plugin can discover, use to schedule w
 - [x] **S2.2 — Validate runtime configuration and report startup failures.** Requires S2.1. Load typed YAML settings for the runtime, including bounded worker capacity. Validate before starting workers or publishing services. Give startup and shutdown messages a consistent plugin logger.
   **Acceptance.** Start with defaults, then with a valid override. Supply malformed YAML, a wrong field type, and an out-of-range capacity in separate runs. Each failure identifies the file and offending location or key, leaves the service unavailable, and allows a clean start after correction.
 
-- [ ] **S2.3 — Give scheduled work and listeners an owner.** Requires S2.2. Expose the scheduler through the facade. Support server-thread callbacks, bounded worker execution, and owner-scoped cancellation of tasks and Bukkit listeners. Reject new work during shutdown and discard late completions after an owner closes.
+- [x] **S2.3 — Give scheduled work and listeners an owner.** Requires S2.2. Expose the scheduler through the facade. Support server-thread callbacks, bounded worker execution, and owner-scoped cancellation of tasks and Bukkit listeners. Reject new work during shutdown and discard late completions after an owner closes.
   **Acceptance.** Register two independent owners. Cancel one with a pending task, a listener and an in-flight worker. Fire an event and release the worker. Only the surviving owner's callbacks may apply changes. Verify thread affinity, visible queue rejection at capacity, and teardown with pending work. Repeat using an actual consumer disable and PandaCore shutdown.
 
 - [ ] **S2.4 — Exercise the shared text and metadata helpers.** Requires S2.3. Use a consumer message to exercise MiniMessage on Paper and Spigot. Add namespaced-key validation and focused Bukkit item/PersistentDataContainer (PDC) helpers for writing and reading identity. Keep platform-specific text delivery and mutable item handling in `core-platform`.
   **Acceptance.** Deliver a styled message on both servers and verify formatting and literal user input. Round-trip a namespaced type and an optional instance UUID through item metadata, rename the item, and read the same identity. Cover invalid keys, an ordinary item with no identity, and malformed stored metadata. Check that existing unrelated metadata survives the write. M3 owns the item registry, model binding and versioned item serialization.
 
 - [ ] **S2.5 — Verify the candidate on both servers.** Requires S2.1–S2.4. Run the exit checks below against one candidate commit and record its results in the [handoff](../brain/handoff.md).
+
+## Scheduler smoke check
+
+Install the test consumer and PandaCore on a disposable Paper or Spigot server with PacketEvents 2.14.0. Set `worker.queue-capacity` to `1` before startup. Run `pandacoresmoke owners` and then `pandacoresmoke consumer-disable` in the server console, waiting for the matching pass message each time. Stop and restart the server, then run `pandacoresmoke core-disable` and check its pass message before stopping. Both disable checks leave their target plugin disabled until restart.
 
 ## M1 exit checks
 
