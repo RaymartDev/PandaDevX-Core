@@ -7,6 +7,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.ServicesManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Dependent plugin for the Sprint 2 server checks. */
@@ -16,14 +17,29 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
     @Override
     public void onEnable() {
         PluginManager plugins = getServer().getPluginManager();
-        // Spigot can call onEnable after a dependency disabled itself during startup.
-        core = getServer().getServicesManager().load(PandaCore.class);
-        if (!plugins.isPluginEnabled("PandaCore") || core == null) {
-            getLogger().severe("PandaCore service unavailable");
+        // A server can enable the consumer after PandaCore disabled itself and unloaded its API.
+        if (!plugins.isPluginEnabled("PandaCore")) {
+            serviceUnavailable(plugins);
+            return;
+        }
+        ServicesManager services = getServer().getServicesManager();
+        core = services.load(PandaCore.class);
+        if (core == null) {
+            serviceUnavailable(plugins);
+            return;
+        }
+        int providers = services.getRegistrations(PandaCore.class).size();
+        if (providers != 1) {
+            getLogger().severe("Expected one PandaCore service provider, found " + providers);
             plugins.disablePlugin(this);
             return;
         }
-        getLogger().info("Acquired the PandaCore service");
+        getLogger().info("Acquired the PandaCore service from its sole provider");
+    }
+
+    private void serviceUnavailable(PluginManager plugins) {
+        getLogger().severe("PandaCore service unavailable");
+        plugins.disablePlugin(this);
     }
 
     @Override

@@ -4,7 +4,7 @@ Check these notes against the working tree and remote branch before resuming [Sp
 
 | Field | Current state |
 | --- | --- |
-| S2.4 base | `develop` at `4bbaf2f` includes S2.1 through S2.3 and the MockBukkit scheduler regression tests. |
-| Current slice | S2.4 is on `feature/0.1.4-text-metadata`. The `0.1.4` build passed its local acceptance checks. [Verification record](verification.md#s24-text-and-item-identity-checks) |
-| Hosted CI | See the **Build PandaCore** check on the S2.4 pull request. |
-| Next action | After S2.4 merges into `develop`, run S2.5 against one candidate commit. [M1 exit checks](../mvp/sprint2.md#m1-exit-checks) |
+| Integrated | S2.4 merged into `develop` at `d4130be`. |
+| Current slice | S2.5 candidate `c094737` passed the M1 exit checks on Paper and Spigot. [Verification record](verification.md#s25-m1-runtime-candidate) |
+| Hosted CI | The [S2.5 candidate build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47550123272) passed. |
+| Next action | Merge S2.5 into `develop`, then prepare the M1 `0.2.0` release. [Release workflow](../rules/rules.md#git-and-release-workflow) |

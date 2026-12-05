@@ -2,6 +2,22 @@
 
 Use these records to check which artifact ran, what passed and how to repeat the checks. See the [current handoff](handoff.md) for the branch and next action.
 
+## S2.5 M1 runtime candidate
+
+Candidate `c094737a1c93488fccc5b4f80c9a8a4f9b8ac41a` built with Java 21.0.8 and Gradle 9.5.1. The offline clean build passed all 18 tests, including the three injected runtime lifecycle cases. The API JAR contained only API classes, the plugin JAR supplied the API at runtime, and the consumer contained no API copies. Bukkit and PacketEvents stayed server-provided. [Hosted candidate build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47550123272)
+
+Both Minecraft 1.21.11 servers used byte-identical `PandaCore-0.1.4.jar` files with SHA-256 `b581186bec70c55f1c5c5861f05d268996c97184cb49cbeb1c461bc7e834df19`. The matrix used Paper 132 (`c5eb079`), Spigot `4598-Spigot-56165ca-d74c5d8`, Java 21.0.8 and PacketEvents 2.14.0.
+
+| Case | Result on both servers |
+| --- | --- |
+| Normal start and restart | The consumer resolved exactly one provider on each start. The owner check verified one delivery per listener per event, server-thread callbacks, capacity rejection and cancellation without late delivery. Actual consumer and PandaCore disable passed, including service withdrawal on PandaCore disable. |
+| Text and item metadata | A headless client received bold teal text and literal gray placeholder values. The item check passed round-trip, rename, metadata preservation, and rejected invalid keys and malformed identity. |
+| Invalid configuration | Malformed YAML reported the file and location. Wrong-type and out-of-range values reported the file and key. Each left the service unavailable and preserved the input file. |
+| Absent and incompatible PacketEvents | The loaders identified the missing hard dependency. With a test copy of PacketEvents 2.14.0 whose descriptor reported `2.13.0`, PandaCore identified both the detected and required versions. The consumer could not obtain a provider in either case. |
+| Recovery and stop | Restoring valid settings and the original PacketEvents JAR let the consumer acquire the service again. All eight starts on each server reached `Done` and exited normally on `stop`. |
+
+The initial malformed-YAML run exposed a classloading error in the test consumer after PandaCore disabled itself. The candidate checks dependency enablement before resolving API classes. Both servers then reported the service unavailable without a consumer classloading error. [M1 exit checks](../mvp/sprint2.md#m1-exit-checks)
+
 ## S2.4 text and item identity checks
 
 Built from the S2.4 working tree based on `4bbaf2f`. Both servers used byte-identical copies of `PandaCore-0.1.4.jar`, SHA-256 `b581186bec70c55f1c5c5861f05d268996c97184cb49cbeb1c461bc7e834df19`. The Minecraft 1.21.11 matrix used Paper 132 (`c5eb079`), Spigot `4598-Spigot-56165ca-d74c5d8`, Java 21.0.8 and PacketEvents 2.14.0.
