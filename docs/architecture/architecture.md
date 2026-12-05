@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-Proposed for internal alpha v0.1.0. See the [MVP](../mvp/MVP.md) for scope and release gates.
+The `0.1.1` development build implements service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 
@@ -60,7 +60,7 @@ Dependencies should flow from orchestration to service contracts and adapters. A
 
 ## 4. Public API and lifecycle
 
-Illustrative Java contract; names are not frozen until implementation validation:
+The published `dev.pandadevx.core.api.PandaCore` interface supports discovery in S2.1. The methods below illustrate planned contracts for later slices.
 
 ```java
 public interface PandaCore {

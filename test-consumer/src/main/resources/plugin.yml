@@ -1,0 +1,5 @@
+name: PandaCoreTestConsumer
+version: '${version}'
+main: dev.pandadevx.core.testconsumer.PandaCoreTestConsumer
+api-version: '1.21.11'
+depend: [PandaCore]

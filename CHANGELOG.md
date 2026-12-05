@@ -1,5 +1,10 @@
 # PandaCore changelog
 
+## 0.1.1 — Sprint 2 development
+
+- Publish the PandaCore facade through Bukkit after checking the enabled PacketEvents version. Withdraw the provider on shutdown and roll back partial startup in reverse acquisition order.
+- Add a dependent test plugin that resolves the facade from the server using the separate API JAR.
+
 ## 0.1.0 — Sprint 1 bootstrap
 
 - Established the five-module Java 21 build with Gradle 9.5.1 and GitHub Actions.

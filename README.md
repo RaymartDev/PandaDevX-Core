@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status.** The `v0.1.0` internal alpha contains the verified Sprint 1 bootstrap. The features below describe the planned MVP.
+**Status.** Sprint 2 development starts at `0.1.1`. PandaCore publishes its first Bukkit service. The features below describe the full MVP scope.
 
 ## Features
 
@@ -87,26 +87,27 @@ On Linux or macOS:
 sh ./gradlew clean build
 ```
 
-The build produces two artifacts.
+The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.1.0.jar` | Install this plugin on the test server. It contains the bootstrap entry point and declares PacketEvents as a required dependency. |
-| `core-api/build/libs/panda-core-api-0.1.0.jar` | Compile-only artifact for consumers. The bootstrap API JAR contains only its manifest. Public service contracts are scheduled for M1. |
+| `core-plugin/build/libs/PandaCore-0.1.1.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.1.1.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.1.1.jar` | Install on a test server to exercise dependent plugin startup. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.1.0.jar
+└── PandaCore-0.1.1.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.
 
 ## Developer API
 
-Consumer plugins should compile against `core-api`, declare PandaCore as a runtime dependency in `plugin.yml`, and retrieve the registered API through Bukkit's service registry. Do not shade the Core API into consumer plugins or depend on internal engine classes.
+Declare `depend: [PandaCore]` in the consumer's `plugin.yml`. Import `dev.pandadevx.core.api.PandaCore` and call `getServer().getServicesManager().load(PandaCore.class)` during enable. A null result means the service is unavailable. The server plugin supplies the API classes at runtime. [Test consumer](test-consumer/src/main/java/dev/pandadevx/core/testconsumer/PandaCoreTestConsumer.java)
 
 The planned API exposes services for items, entities, assets, GUI, storage and scheduling. Contracts remain provisional during the internal alpha.
 
