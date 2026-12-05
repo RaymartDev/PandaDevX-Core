@@ -4,7 +4,7 @@ Check these notes against the working tree and remote branch before resuming [Sp
 
 | Field | Current state |
 | --- | --- |
-| Integrated | S2.4 merged into `develop` at `d4130be`. |
-| Current slice | S2.5 candidate `c094737` passed the M1 exit checks on Paper and Spigot. [Verification record](verification.md#s25-m1-runtime-candidate) |
+| Integrated | S2.5 merged into `develop` at `2d5f16b`. |
+| Current slice | `version/0.2.0` packages the M1 runtime. S2.5 candidate `c094737` passed the M1 exit checks on Paper and Spigot. [Verification record](verification.md#s25-m1-runtime-candidate) |
 | Hosted CI | The [S2.5 candidate build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47550123272) passed. |
-| Next action | Merge S2.5 into `develop`, then prepare the M1 `0.2.0` release. [Release workflow](../rules/rules.md#git-and-release-workflow) |
+| Next action | Promote `0.2.0` to `main` through [PR #9](https://github.com/RaymartDev/PandaDevX-Core/pull/9), then tag the verified merge commit. [Release workflow](../rules/rules.md#git-and-release-workflow) |
