@@ -1,5 +1,11 @@
 # PandaCore changelog
 
+## 0.3.0 — Sprint 3 visual transport
+
+- Add owner-scoped virtual item displays for selected viewers. Track eligibility and protocol entity IDs across range, world and connection changes, and remove displays when their owner closes.
+- Add virtual passenger and movement prototypes for back and head attachments. Keep the real `ItemDisplay` in the test consumer as the visual reference.
+- Select display metadata and attachment geometry for Minecraft 1.21.11 during startup. Bukkit and PacketEvents remain server-provided dependencies.
+
 ## 0.2.2 — Sprint 3 development
 
 - Add a real golden-axe `ItemDisplay` as the reference for the test consumer's back and head anchors.
