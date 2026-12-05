@@ -16,7 +16,7 @@ Deliver a Bukkit service that a dependent plugin can discover, use to schedule w
 - [x] **S2.4 — Exercise the shared text and metadata helpers.** Requires S2.3. Use a consumer message to exercise MiniMessage on Paper and Spigot. Add namespaced-key validation and focused Bukkit item/PersistentDataContainer (PDC) helpers for writing and reading identity. Keep platform-specific text delivery and mutable item handling in `core-platform`.
   **Acceptance.** Deliver a styled message on both servers and verify formatting and literal user input. Round-trip a namespaced type and an optional instance UUID through item metadata, rename the item, and read the same identity. Cover invalid keys, an ordinary item with no identity, and malformed stored metadata. Check that existing unrelated metadata survives the write. M3 owns the item registry, model binding and versioned item serialization.
 
-- [ ] **S2.5 — Verify the candidate on both servers.** Requires S2.1–S2.4. Run the exit checks below against one candidate commit and record its results in [runtime verification](../brain/verification.md).
+- [x] **S2.5 — Verify the candidate on both servers.** Requires S2.1–S2.4. The [M1 verification record](../brain/verification.md#s25-m1-runtime-candidate) identifies the candidate commit and the results of the exit checks below.
 
 ## Scheduler smoke check
 
@@ -33,7 +33,7 @@ Install `PandaCore-0.1.4.jar` and `test-consumer-0.1.4.jar` with PacketEvents 2.
 ## M1 exit checks
 
 1. Run `sh ./gradlew clean build` on macOS or Linux or `.\gradlew.bat clean build` on Windows. Use Java 21 and confirm CI passes for the candidate. Inspect the plugin and API JARs. The consumer resolves its contracts from PandaCore, and the server supplies Bukkit and PacketEvents.
-2. Record the plugin JAR's SHA-256. Use identical copies on Minecraft 1.21.11 Paper 132 (`c5eb079`) and Spigot `4598-Spigot-56165ca-d74c5d8`, with PacketEvents 2.14.0. Start the consumer, exercise the scheduler, listener, text and metadata checks, and stop cleanly. Verify service withdrawal, cancellation and absence of callbacks after teardown. Restart and verify one provider and one event delivery per registration.
+2. Record the plugin JAR's SHA-256. Use identical copies on Minecraft 1.21.11 Paper 132 (`c5eb079`) and Spigot `4598-Spigot-56165ca-d74c5d8`, with PacketEvents 2.14.0. Start the consumer, exercise the scheduler, listener, text and metadata checks, and stop cleanly. Verify service withdrawal, cancellation and absence of callbacks after teardown. Restart and repeat `pandacoresmoke owners`. Confirm the consumer logs that it acquired the service from its sole provider and that the scheduler smoke check passes its event delivery assertions.
 3. On both servers, repeat startup with PacketEvents absent and with invalid configuration. Verify the loader or PandaCore identifies the cause, the consumer cannot acquire a service, and the server can stop cleanly. Exercise the incompatible dependency and partial-initialization paths from S2.1. Record which cases ran on a server and which used an injected failure.
 4. Check off each item only after its acceptance checks pass. Record the commit, artifact checksum, Java and dependency versions, server builds and outcomes. For a pending check, name the prerequisite and procedure needed to finish it.
 
