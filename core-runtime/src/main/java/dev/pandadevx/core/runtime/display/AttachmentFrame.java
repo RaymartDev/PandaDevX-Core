@@ -6,12 +6,10 @@ import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport.Position;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
-import org.bukkit.util.Vector;
 
 /** One subject-relative transform shared by all viewers processed this tick. */
 record AttachmentFrame(Position position, DisplayTransform transform) {
     private static final double STANDING_PIVOT = 0.9;
-    private static final double MIN_GLIDE_HORIZONTAL_SPEED = 0.05;
     private static final float MAX_SWIM_PITCH = 45.0f;
     private static final float MAX_GLIDE_PITCH = 75.0f;
 
@@ -23,12 +21,11 @@ record AttachmentFrame(Position position, DisplayTransform transform) {
     }
 
     static AttachmentFrame attachment(Player subject, Appearance appearance, PlayerAttachmentGeometry geometry) {
-        return passenger(subject.getLocation(), subject.getVelocity(), subject.getPose(),
-                geometry.bodyYaw(subject), geometry.passengerHeight(subject),
-                appearance.height(), appearance.behind());
+        return passenger(subject.getLocation(), subject.getPose(), geometry.bodyYaw(subject),
+                geometry.passengerHeight(subject), appearance.height(), appearance.behind());
     }
 
-    static AttachmentFrame passenger(Location feet, Vector velocity, Pose pose, float bodyYaw,
+    static AttachmentFrame passenger(Location feet, Pose pose, float bodyYaw,
                                      double mountHeight, double anchorHeight, double behind) {
         float yaw = Location.normalizeYaw(bodyYaw);
         double pivot = STANDING_PIVOT;
@@ -44,16 +41,9 @@ record AttachmentFrame(Position position, DisplayTransform transform) {
                 tilt = 90.0f + clamp(feet.getPitch(), -MAX_SWIM_PITCH, MAX_SWIM_PITCH);
             }
             case FALL_FLYING -> {
+                yaw = Location.normalizeYaw(feet.getYaw());
                 pivot = 0.3;
-                double horizontalSpeed = Math.hypot(velocity.getX(), velocity.getZ());
-                if (horizontalSpeed > MIN_GLIDE_HORIZONTAL_SPEED) {
-                    yaw = Location.normalizeYaw((float) Math.toDegrees(Math.atan2(-velocity.getX(), velocity.getZ())));
-                    float flightPitch = (float) Math.toDegrees(Math.atan2(-velocity.getY(), horizontalSpeed));
-                    tilt = 90.0f + clamp(flightPitch, -MAX_GLIDE_PITCH, MAX_GLIDE_PITCH);
-                } else {
-                    yaw = Location.normalizeYaw(feet.getYaw());
-                    tilt = 90.0f + clamp(feet.getPitch(), -MAX_GLIDE_PITCH, MAX_GLIDE_PITCH);
-                }
+                tilt = 90.0f + clamp(feet.getPitch(), -MAX_GLIDE_PITCH, MAX_GLIDE_PITCH);
             }
             default -> { }
         }
