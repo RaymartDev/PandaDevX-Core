@@ -2,10 +2,12 @@ package dev.pandadevx.core.plugin;
 
 import dev.pandadevx.core.api.PandaCore;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.logging.Level;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.ServicesManager;
@@ -17,9 +19,10 @@ public final class PandaCorePlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        runtime = new PandaCoreRuntime();
         try {
             checkPacketEvents();
+            saveDefaultConfig();
+            runtime = new PandaCoreRuntime(RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml")));
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {
@@ -27,7 +30,11 @@ public final class PandaCorePlugin extends JavaPlugin {
                 onClose.accept(() -> services.unregister(PandaCore.class, provider));
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);
             });
-        } catch (RuntimeException | Error failure) {
+            getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());
+        } catch (RuntimeException failure) {
+            getLogger().log(Level.SEVERE, "Runtime startup failed: " + failure.getMessage(), failure);
+            getServer().getPluginManager().disablePlugin(this);
+        } catch (Error failure) {
             getServer().getPluginManager().disablePlugin(this);
             throw failure;
         }
@@ -36,7 +43,12 @@ public final class PandaCorePlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (runtime != null) {
-            runtime.close();
+            try {
+                runtime.close();
+                getLogger().info("Runtime stopped");
+            } finally {
+                runtime = null;
+            }
         }
     }
 

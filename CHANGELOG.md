@@ -1,5 +1,10 @@
 # PandaCore changelog
 
+## 0.1.2 — Runtime configuration
+
+- Create `plugins/PandaCore/config.yml` on first startup. Load the worker queue capacity as a bounded integer before publishing the service.
+- Log the effective capacity on startup. Invalid settings identify the configuration file and key or YAML location so an operator can correct the file and restart.
+
 ## 0.1.1 — Sprint 2 development
 
 - Publish the PandaCore facade through Bukkit after checking the enabled PacketEvents version. Withdraw the provider on shutdown and roll back partial startup in reverse acquisition order.

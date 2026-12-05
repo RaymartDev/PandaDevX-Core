@@ -3,6 +3,7 @@ package dev.pandadevx.core.runtime;
 import dev.pandadevx.core.api.PandaCore;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /** One enable cycle, owned by the server thread. */
@@ -16,7 +17,16 @@ public final class PandaCoreRuntime implements PandaCore, AutoCloseable {
     private enum State { NEW, STARTING, RUNNING, CLOSED }
 
     private final Deque<Runnable> cleanup = new ArrayDeque<>();
+    private final RuntimeSettings settings;
     private State state = State.NEW;
+
+    public PandaCoreRuntime(RuntimeSettings settings) {
+        this.settings = Objects.requireNonNull(settings);
+    }
+
+    public RuntimeSettings settings() {
+        return settings;
+    }
 
     public void start(StartupStage... stages) {
         if (state != State.NEW) {

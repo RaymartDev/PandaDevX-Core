@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     compileOnly(libs.spigot.api)
+    testImplementation(libs.spigot.api)
     implementation(project(":core-api"))
     implementation(project(":core-runtime"))
     implementation(project(":core-platform"))

@@ -1,0 +1,3 @@
+# Maximum number of tasks waiting for a worker. Accepts integers from 1 to 4096.
+worker:
+  queue-capacity: 256

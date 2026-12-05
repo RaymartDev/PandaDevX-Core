@@ -4,6 +4,12 @@ Use this log when a choice will affect later work, such as the supported version
 
 For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
 
+## 2026-12-06 — Validate the on-disk settings before constructing the runtime
+
+Install the bundled default file on first use, then load the on-disk YAML with Bukkit's throwing parser. Reading the raw value preserves the distinction between an integer and a quoted string. A malformed or incomplete file must surface to the operator before consumers can obtain a service. Keep the validated settings in the runtime for the lifetime of that enable cycle. [Configuration design](../architecture/architecture.md#9-configuration-and-diagnostics)
+
+The initial queue capacity is 256 waiting tasks, with an inclusive range of 1–4096. The lower bound permits one pending task and the upper bound caps how many tasks can retain memory. Revisit these initial limits with scheduler workload measurements. [Default configuration](../../core-plugin/src/main/resources/config.yml)
+
 ## 2026-12-06 — Publish the facade last and track cleanup at acquisition
 
 Bukkit service discovery is the first consumer contract. The facade starts as an interface so consumers can load it by type while lifecycle methods stay internal. Add service methods as their sprint items supply working implementations. [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
