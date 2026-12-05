@@ -6,7 +6,9 @@ For each new decision, add a dated heading naming the choice. Record what was se
 
 ## 2026-12-05 — Target Minecraft 1.21.11 for the first local alpha
 
-**Status — selected for Sprint 1.** Compatibility testing on both servers is pending. This target uses the Java 21 toolchain already available for local development and provides the real ItemDisplay needed for the later rendering baseline. Revisit the target when a consumer needs a newer Minecraft release or before deploying beyond the local alpha. [Paper Java requirements](https://docs.papermc.io/paper/getting-started/) · [1.21.11 ItemDisplay Javadoc](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/ItemDisplay.html)
+**Status — verified for the Sprint 1 bootstrap.** Paper and Spigot both enabled and disabled PandaCore with PacketEvents and rejected it when PacketEvents was absent. [Smoke test results](handoff.md#sprint-1-server-checks)
+
+This target uses the Java 21 toolchain already available for local development and provides the real ItemDisplay needed for the later rendering baseline. Revisit the target when a consumer needs a newer Minecraft release or before deploying beyond the local alpha. [Paper Java requirements](https://docs.papermc.io/paper/getting-started/) · [1.21.11 ItemDisplay Javadoc](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/ItemDisplay.html)
 
 | Component | Selection and evidence |
 | --- | --- |

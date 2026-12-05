@@ -44,7 +44,7 @@ PandaCore is infrastructure only. Product-specific gameplay, storage ownership r
 | JUnit 5 | Automated testing |
 | spark | Development profiling |
 
-Sprint 1 targets Minecraft 1.21.11 on Java 21 with PacketEvents 2.14.0. Paper and Spigot smoke tests are pending. See the [selected builds and API versions](docs/brain/decisions.md).
+The Sprint 1 bootstrap passed startup and shutdown checks on Paper and Spigot for Minecraft 1.21.11 with Java 21 and PacketEvents 2.14.0. [Test results and build identifiers](docs/brain/decisions.md)
 
 ## Project structure
 
@@ -134,7 +134,7 @@ Each milestone must build and pass its tests before proceeding. Real server and 
 
 ## License and distribution
 
-Licensing, public repository availability and API publication are to be decided before public release. No license is granted by this README.
+PandaCore source and documentation are copyright © 2026 PandaDevX. All rights reserved. [Copyright notice](LICENSE)
 
 ---
 
