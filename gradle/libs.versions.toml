@@ -1,12 +1,18 @@
 [versions]
 java = "21"
 junit = "5.14.4"
+junit6 = "6.0.3"
 spigot = "1.21.11-R0.1-20251231.154832-9"
+paper = "1.21.11-R0.1-20260503.161805-90"
+mockbukkit = "4.110.0"
 packetevents = "2.14.0"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit6-bom = { module = "org.junit:junit-bom", version.ref = "junit6" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 spigot-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot" }
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+mockbukkit = { module = "org.mockbukkit.mockbukkit:mockbukkit-v1.21", version.ref = "mockbukkit" }
 packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
