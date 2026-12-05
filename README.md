@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status:** Planned internal alpha (`v0.1.0`). Features described below are intended MVP capabilities, not claims of completed implementation or verified compatibility.
+**Status.** The `v0.1.0` internal alpha contains the verified Sprint 1 bootstrap. The features below describe the planned MVP.
 
 ## Features
 
@@ -127,7 +127,7 @@ Each milestone must build and pass its tests before proceeding. Real server and 
 ## Documentation
 
 - Start a coding session with the [agent guide](AGENTS.md) and [current handoff](docs/brain/handoff.md).
-- Find the next bootstrap task and its acceptance checks in [Sprint 1](docs/mvp/sprint1.md).
+- Find the next runtime task and its acceptance checks in [Sprint 2](docs/mvp/sprint2.md). See the completed bootstrap checks in [Sprint 1](docs/mvp/sprint1.md).
 - Check product scope and release gates in the [MVP](docs/mvp/MVP.md).
 - Look up module boundaries, lifecycle and threading in the [architecture](docs/architecture/architecture.md).
 - Follow the [development rules](docs/rules/rules.md) and consult the [decision log](docs/brain/decisions.md) for choices made during implementation.

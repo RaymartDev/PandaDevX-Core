@@ -11,12 +11,12 @@ Use these rules when implementing or reviewing PandaCore changes. The [architect
 
 ## Git and release workflow
 
-Use `develop` to integrate day-to-day work. Start feature and fix branches from `develop` and open their pull requests back into `develop`.
+Use `develop`, the default branch, to integrate day-to-day work. Start feature and fix branches from `develop` and open their pull requests back into `develop`. Use `main` for releases.
 
 1. **`develop` → `version/<version>`**. When the release scope is ready, cut a branch such as `version/1.1.0`. Use it for the version bump, release notes, and fixes discovered during validation.
 2. **`version/<version>` → `develop`**. After CI and the applicable smoke tests pass, merge the release preparation back through a pull request so fixes carry forward.
-3. **`develop` → `master`**. Promote the reviewed release candidate through a pull request. Keep unrelated changes out of `develop` during this short promotion window. If its contents change, recheck the release scope and validate the resulting candidate before merging.
-4. **Tag the release on `master`**. After CI passes on the release commit, tag it with the matching version, such as `v1.1.0`. Use the artifacts built from that commit when publishing.
+3. **`develop` → `main`**. Promote the reviewed release candidate through a pull request. Keep unrelated changes out of `develop` during this short promotion window. If its contents change, recheck the release scope and validate the resulting candidate before merging.
+4. **Tag the release on `main`**. After CI passes on the release commit, tag it with the matching version, such as `v1.1.0`. Use the artifacts built from that commit when publishing.
 
 ## Versioning
 
