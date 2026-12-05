@@ -4,6 +4,12 @@ Use this log when a choice will affect later work, such as the supported version
 
 For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
 
+## 2026-12-06 — Keep MiniMessage and item identity behind Bukkit adapters
+
+Parse trusted templates with MiniMessage and resolve dynamic values with unparsed placeholders. Bundle and relocate Adventure 4.26.1 and Gson 2.13.2 to give Paper and Spigot the same parser and avoid collisions with server-provided Adventure. Use the component message API present on both pinned servers to preserve formatting. Revisit the delivery API when adding a platform that lacks the Spigot component bridge or when a consumer needs component features the bridge cannot deliver. [Dynamic replacements](https://docs.papermc.io/adventure/minimessage/dynamic-replacements/) · [Plugin packaging](../../core-plugin/build.gradle.kts)
+
+Store identity under `pandacore:item-schema`, `pandacore:item-type` and `pandacore:item-instance`. Use schema version `1`, a canonical `namespace:path` type string and an optional UUID string. A type-only rewrite removes the instance key. Reject partial or malformed records with a field-specific error so readers can distinguish an unmarked item from damaged identity. Revisit the schema when M3 needs a migration or extends stored identity. [Item identity store](../../core-platform/src/main/java/dev/pandadevx/core/platform/BukkitItemIdentityStore.java)
+
 ## 2026-12-06 — Exercise Bukkit scheduler behavior with MockBukkit
 
 Use MockBukkit 4.110.0, its matching Paper 1.21.11 API build, and JUnit 6 in the `core-platform` test suite. The tests advance scheduler ticks directly and assert observable behavior such as listener delivery, scope closure and queue capacity. The existing Gradle build runs the suite on every PR. Use the Paper and Spigot smoke checks for plugin loading and actual server disable ordering, and profile representative workloads on a running server for performance measurements. [Platform test dependencies](../../core-platform/build.gradle.kts) · [Smoke commands](../mvp/sprint2.md#scheduler-smoke-check)
@@ -28,7 +34,7 @@ Read the supported PacketEvents version from the build's pin and require an exac
 
 ## 2026-12-05 — Target Minecraft 1.21.11 for the first local alpha
 
-**Status — verified for the Sprint 1 bootstrap.** Paper and Spigot both enabled and disabled PandaCore with PacketEvents and rejected it when PacketEvents was absent. [Smoke test results](handoff.md#sprint-1-server-checks)
+**Status — verified for the Sprint 1 bootstrap.** Paper and Spigot both enabled and disabled PandaCore with PacketEvents and rejected it when PacketEvents was absent. [Smoke test results](verification.md#sprint-1-server-checks)
 
 This target uses the Java 21 toolchain already available for local development and provides the real ItemDisplay needed for the later rendering baseline. Revisit the target when a consumer needs a newer Minecraft release or before deploying beyond the local alpha. [Paper Java requirements](https://docs.papermc.io/paper/getting-started/) · [1.21.11 ItemDisplay Javadoc](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/ItemDisplay.html)
 

@@ -1,5 +1,6 @@
 plugins {
     java
+    alias(libs.plugins.shadow)
 }
 
 dependencies {
@@ -25,13 +26,20 @@ tasks.processResources {
     }
 }
 
-val internalJars = configurations.runtimeClasspath.get().incoming.artifactView {
-    componentFilter { it is ProjectComponentIdentifier }
-}.files
-
 tasks.jar {
-    dependsOn(internalJars)
-    from(internalJars.elements.map { jars -> jars.map { zipTree(it.asFile) } }) {
-        exclude("META-INF/MANIFEST.MF")
+    enabled = false
+    dependsOn(tasks.shadowJar)
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+    dependencies {
+        exclude(dependency("com.google.errorprone:error_prone_annotations:.*"))
     }
+    relocate("net.kyori", "dev.pandadevx.core.internal.kyori")
+    relocate("com.google.gson", "dev.pandadevx.core.internal.gson")
+    filesMatching("META-INF/services/**") {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    mergeServiceFiles()
 }

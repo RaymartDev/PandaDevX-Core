@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-The `0.1.3` development build implements runtime configuration, service discovery, lifecycle rollback and owner-scoped scheduling. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
+The `0.1.4` development build adds shared text and item identity to the Bukkit runtime. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 
@@ -60,7 +60,7 @@ Dependencies should flow from orchestration to service contracts and adapters. A
 
 ## 4. Public API and lifecycle
 
-The published `dev.pandadevx.core.api.PandaCore` interface supports discovery and exposes `scheduler()`. The other methods below illustrate planned contracts.
+The published `dev.pandadevx.core.api.PandaCore` interface supports discovery and exposes `scheduler()`, `text()` and `itemIdentity()`. The other methods below illustrate planned contracts.
 
 ```java
 public interface PandaCore {
@@ -70,6 +70,8 @@ public interface PandaCore {
     GuiService gui();
     StorageService storage();
     SchedulerService scheduler();
+    TextService text();
+    ItemIdentityStore itemIdentity();
     IntegrationService integrations();
     DiagnosticsService diagnostics();
 }
@@ -80,6 +82,10 @@ Expose domain operations rather than generic packet objects; low-level packet wr
 Startup: validate dependencies and configuration → detect capabilities → initialize scheduler/storage → initialize asset, item, GUI and entity services → register listeners → publish API. Asset registration occurs in an explicit startup window, with compilation after contributors register. Shutdown reverses dependencies: reject new operations, close sessions, remove virtual displays, unregister listeners/services, cancel tasks, drain bounded storage work and close resources. Roll back partially initialized services on failure. No server-wide `/reload` support promised.
 
 The Bukkit scheduler adapter uses a single worker and a bounded waiting queue shared by all scopes. Each scope belongs to an enabled Bukkit plugin and tracks its own tasks and listener registrations. Open, submit, register and close on the server thread. Results and failures return to that thread through Bukkit's scheduler. Scope closure removes queued work, requests interruption of running work and discards late completions. Plugin disable closes its scopes automatically. PandaCore closes the scheduler before withdrawing the service.
+
+Send a trusted MiniMessage template and pass user-provided values as literal placeholders. The Bukkit text adapter converts the parsed component for the component message API shared by Paper and Spigot. The plugin bundles and relocates its Adventure and Gson dependencies. Callers use Bukkit and Java types through the public API.
+
+Item identity uses an explicit namespaced type and an optional UUID. The Bukkit adapter updates those fields and the schema version in the item's persistent data container (PDC). Reads distinguish ordinary items from malformed identity and name the failing field. Other item metadata stays on the stack.
 
 ## 5. Packet and virtual entity design
 
