@@ -1,7 +1,86 @@
 package dev.pandadevx.core.plugin;
 
+import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.platform.BukkitItemIdentityStore;
+import dev.pandadevx.core.platform.BukkitSchedulerService;
+import dev.pandadevx.core.platform.BukkitTextService;
+import dev.pandadevx.core.runtime.PandaCoreRuntime;
+import dev.pandadevx.core.runtime.RuntimeSettings;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.logging.Level;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.ServicePriority;
+import org.bukkit.plugin.ServicesManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Bukkit entry point for PandaCore. */
 public final class PandaCorePlugin extends JavaPlugin {
+    private PandaCoreRuntime runtime;
+
+    @Override
+    public void onEnable() {
+        try {
+            checkPacketEvents();
+            saveDefaultConfig();
+            RuntimeSettings settings = RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml"));
+            BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
+            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this));
+            ServicesManager services = getServer().getServicesManager();
+            PandaCore provider = runtime;
+            runtime.start(onClose -> {
+                // Registration can notify listeners before it returns. Close scheduling before withdrawal.
+                onClose.accept(() -> {
+                    try {
+                        scheduler.close();
+                    } finally {
+                        services.unregister(PandaCore.class, provider);
+                    }
+                });
+                scheduler.start();
+                services.register(PandaCore.class, provider, this, ServicePriority.Normal);
+            });
+            getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());
+        } catch (RuntimeException failure) {
+            getLogger().log(Level.SEVERE, "Runtime startup failed: " + failure.getMessage(), failure);
+            getServer().getPluginManager().disablePlugin(this);
+        } catch (Error failure) {
+            getServer().getPluginManager().disablePlugin(this);
+            throw failure;
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (runtime != null) {
+            try {
+                runtime.close();
+                getLogger().info("Runtime stopped");
+            } finally {
+                runtime = null;
+            }
+        }
+    }
+
+    private void checkPacketEvents() {
+        String supported;
+        try (InputStream input = getResource("packetevents.version")) {
+            if (input == null) {
+                throw new IllegalStateException("Missing bundled packetevents.version");
+            }
+            supported = new String(input.readAllBytes(), StandardCharsets.UTF_8).strip();
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Cannot read bundled packetevents.version", failure);
+        }
+        Plugin dependency = getServer().getPluginManager().getPlugin("packetevents");
+        String detected = dependency == null ? "absent" : dependency.getDescription().getVersion();
+        if (dependency == null || !dependency.isEnabled() || !supported.equals(detected)) {
+            String status = dependency != null && dependency.isEnabled() ? "enabled" : "unavailable";
+            throw new IllegalStateException("PacketEvents " + detected + " (" + status
+                    + ") detected. PandaCore requires enabled PacketEvents " + supported);
+        }
+    }
 }

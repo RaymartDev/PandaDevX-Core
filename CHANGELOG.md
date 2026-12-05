@@ -1,5 +1,25 @@
 # PandaCore changelog
 
+## 0.1.4 — Shared text and item identity
+
+- Send styled MiniMessage templates on Paper and Spigot with literal placeholders for user input.
+- Validate namespaced keys and round-trip item type and optional instance UUID through persistent metadata. Identity survives renaming and writes preserve other metadata.
+
+## 0.1.3 — Owner-scoped scheduling
+
+- Expose delayed server-thread callbacks, bounded background work and Bukkit listener registrations through independently closeable plugin scopes.
+- Cancel pending work on scope closure or plugin disable, discard late worker completions and report worker queue saturation to the caller.
+
+## 0.1.2 — Runtime configuration
+
+- Create `plugins/PandaCore/config.yml` on first startup. Load the worker queue capacity as a bounded integer before publishing the service.
+- Log the effective capacity on startup. Invalid settings identify the configuration file and key or YAML location so an operator can correct the file and restart.
+
+## 0.1.1 — Sprint 2 development
+
+- Publish the PandaCore facade through Bukkit after checking the enabled PacketEvents version. Withdraw the provider on shutdown and roll back partial startup in reverse acquisition order.
+- Add a dependent test plugin that resolves the facade from the server using the separate API JAR.
+
 ## 0.1.0 — Sprint 1 bootstrap
 
 - Established the five-module Java 21 build with Gradle 9.5.1 and GitHub Actions.

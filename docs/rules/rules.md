@@ -6,8 +6,15 @@ Use these rules when implementing or reviewing PandaCore changes. The [architect
 
 1. Identify the observable outcome. Trace the entry point and its callers, then choose a check that would fail if the behavior were missing. For a bug, reproduce it when practical.
 2. Find the module that owns the behavior. Read nearby code and tests, reuse existing contracts, and check any unfamiliar platform method against the pinned API version.
-3. Make the smallest end-to-end change that meets the acceptance criteria. Use plain Java and pass dependencies through constructors. Introduce a new abstraction when a concrete caller or platform boundary needs it.
+3. Make the smallest end-to-end change that meets the acceptance criteria. Use plain Java and pass dependencies through constructors. Apply the [Java design rules](#java-design) to make contracts, shared invariants and failure paths explicit.
 4. Exercise the change through its normal entry point. Preserve behavior that existing callers rely on. If the change acquires resources or writes state, check what happens when it fails partway or runs again.
+
+## Java design
+
+- When implementing a rule, choose types that make its contract, valid inputs and failure paths clear at the call site. Prefer an interface at a service or adapter boundary so callers and tests can use the contract independently of its implementation.
+- Use an enum for a closed set of states or choices. Prefer exhaustive switches when each case needs distinct behavior so a new enum value prompts a compiler check.
+- Use an abstract class when related implementations share an invariant or lifecycle sequence. Keep the shared steps in the base class and expose only the hooks that vary. Use composition for behavior that can vary independently.
+- Choose an established pattern for a specific source of complexity. For example, an adapter can isolate a platform dependency, and a strategy can give interchangeable policies their own focused tests. During review, trace a failing case through the chosen types and check that the caller can identify the rule that failed.
 
 ## Git and release workflow
 
@@ -20,15 +27,15 @@ Use `develop`, the default branch, to integrate day-to-day work. Start feature a
 
 ## Versioning
 
-Use `MAJOR.MINOR.PATCH` for PandaCore releases. The first MVP baseline is `1.0.0`. The existing `0.1.0` build is the internal alpha.
+Use `MAJOR.MINOR.PATCH` for PandaCore releases. The first MVP baseline is `1.0.0`. Sprint 2 continues from the `0.1.0` bootstrap on `main`. Increment the patch for each Sprint 2 implementation step. S2.1 uses `0.1.1` and S2.2 uses `0.1.2`.
 
 | Part | When to increment | Example |
 | --- | --- | --- |
-| Patch (third) | Ship a small fix or adjustment to a released slice. | `1.0.0` → `1.0.1` |
-| Minor (second) | Ship a completed sprint slice. A sprint can include several slices. Reset patch to zero. | `1.0.1` → `1.1.0` |
+| Patch (third) | Complete an implementation step within the current sprint line or ship a fix. | `0.1.1` → `0.1.2` |
+| Minor (second) | Ship a completed sprint slice designated for a minor release. Reset patch to zero. | `1.0.1` → `1.1.0` |
 | Major (first) | Ship a new MVP baseline or a change of comparable scope. Reset minor and patch to zero. | `1.4.2` → `2.0.0` for MVP 2 |
 
-Bump the version when preparing a release. Use the same number in the Gradle project version, the `version/<version>` branch, and the `v<version>` tag. Gradle carries the project version into the plugin descriptor and both JAR filenames.
+Set the version when preparing a release, or at the start of a development slice with an assigned version. At release, use the same number in the Gradle project version, the `version/<version>` branch, and the `v<version>` tag. Gradle carries the project version into the plugin descriptor and artifact filenames.
 
 ## Reuse and helper classes
 

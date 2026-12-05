@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status.** The `v0.1.0` internal alpha contains the verified Sprint 1 bootstrap. The features below describe the planned MVP.
+**Status.** Sprint 2 development build `0.1.4` adds MiniMessage and item identity to the Bukkit service. The features below describe the full MVP scope.
 
 ## Features
 
@@ -44,7 +44,7 @@ PandaCore is infrastructure only. Product-specific gameplay, storage ownership r
 | JUnit 5 | Automated testing |
 | spark | Development profiling |
 
-The Sprint 1 bootstrap passed startup and shutdown checks on Paper and Spigot for Minecraft 1.21.11 with Java 21 and PacketEvents 2.14.0. [Test results and build identifiers](docs/brain/decisions.md)
+The same PandaCore `0.1.4` JAR passed text, item identity, startup and shutdown checks on Minecraft 1.21.11 with Paper 132 and Spigot 4598, using Java 21 and PacketEvents 2.14.0. [Verification record](docs/brain/verification.md#s24-text-and-item-identity-checks)
 
 ## Project structure
 
@@ -65,7 +65,7 @@ PandaCore/
 ├── core-plugin/       # Plugin entry point and final packaging
 └── docs/
     ├── architecture/  # Module boundaries and technical design
-    ├── brain/         # Session handoff and decisions
+    ├── brain/         # Agent memory, scratchpad and verification
     ├── mvp/           # Product requirements and sprint plans
     └── rules/         # Development and verification rules
 ```
@@ -87,28 +87,44 @@ On Linux or macOS:
 sh ./gradlew clean build
 ```
 
-The build produces two artifacts.
+The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.1.0.jar` | Install this plugin on the test server. It contains the bootstrap entry point and declares PacketEvents as a required dependency. |
-| `core-api/build/libs/panda-core-api-0.1.0.jar` | Compile-only artifact for consumers. The bootstrap API JAR contains only its manifest. Public service contracts are scheduled for M1. |
+| `core-plugin/build/libs/PandaCore-0.1.4.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.1.4.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.1.4.jar` | Install on a test server to exercise service discovery, scheduler teardown, text and item identity. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.1.0.jar
+└── PandaCore-0.1.4.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.
 
+## Runtime configuration
+
+On first startup, PandaCore writes this default to `plugins/PandaCore/config.yml`.
+
+```yaml
+worker:
+  queue-capacity: 256
+```
+
+Set `worker.queue-capacity` to an unquoted integer from 1 to 4096. It limits how many tasks may wait behind the running worker. Restart the server to apply an edit. On success, the PandaCore logger reports the effective capacity. On failure, correct the file at the reported key or YAML location and restart.
+
 ## Developer API
 
-Consumer plugins should compile against `core-api`, declare PandaCore as a runtime dependency in `plugin.yml`, and retrieve the registered API through Bukkit's service registry. Do not shade the Core API into consumer plugins or depend on internal engine classes.
+Declare `depend: [PandaCore]` in the consumer's `plugin.yml`. Import `dev.pandadevx.core.api.PandaCore` and call `getServer().getServicesManager().load(PandaCore.class)` during enable. A null result means the service is unavailable. The server plugin supplies the API classes at runtime. [Test consumer](test-consumer/src/main/java/dev/pandadevx/core/testconsumer/PandaCoreTestConsumer.java)
 
-The planned API exposes services for items, entities, assets, GUI, storage and scheduling. Contracts remain provisional during the internal alpha.
+Call `core.scheduler().openScope(this)` on the server thread to give tasks and listeners a lifetime tied to your plugin. Use `runLater` for a server-thread callback, `submit` for blocking I/O or pure computation with a server-thread completion, and `registerListener` with a dedicated Bukkit listener instance. A full worker queue rejects submissions immediately. Close a scope when its work ends. PandaCore also closes it when your plugin or PandaCore disables. [Scheduler contract](core-api/src/main/java/dev/pandadevx/core/api/TaskScope.java)
+
+Use `core.text().send(player, "<gold>Hello, <name></gold>", Map.of("name", player.getName()))` on the server thread. Pass user values through the placeholder map so MiniMessage renders them literally. Use `NamespacedKeys.parse("example:tools/wand")` for an item type and `core.itemIdentity()` to store and retrieve it with an optional instance UUID. [Text and item identity smoke check](docs/mvp/sprint2.md#text-and-item-identity-smoke-check)
+
+Planned services cover items, entities, assets, GUI and storage. Contracts remain provisional during the internal alpha.
 
 ## Development roadmap
 
@@ -126,7 +142,7 @@ Each milestone must build and pass its tests before proceeding. Real server and 
 
 ## Documentation
 
-- Start a coding session with the [agent guide](AGENTS.md) and [current handoff](docs/brain/handoff.md).
+- Start a coding session with the [agent guide](AGENTS.md) and [agent memory](docs/brain/README.md).
 - Find the next runtime task and its acceptance checks in [Sprint 2](docs/mvp/sprint2.md). See the completed bootstrap checks in [Sprint 1](docs/mvp/sprint1.md).
 - Check product scope and release gates in the [MVP](docs/mvp/MVP.md).
 - Look up module boundaries, lifecycle and threading in the [architecture](docs/architecture/architecture.md).
