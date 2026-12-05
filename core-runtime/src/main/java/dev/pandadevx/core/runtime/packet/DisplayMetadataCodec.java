@@ -9,7 +9,7 @@ public interface DisplayMetadataCodec {
     ClientVersion clientVersion();
 
     /** A partial update can omit the appearance or the transform. */
-    List<EntityData<?>> encode(DisplayUpdate update, DisplayTransform transform, boolean interpolateMovement);
+    List<EntityData<?>> encode(DisplayUpdate update, DisplayTransform transform, boolean interpolateTransform);
 
     /** Returns the item and scale fields present in the packet, or null if neither is present. */
     DisplayUpdate decode(List<EntityData<?>> metadata);

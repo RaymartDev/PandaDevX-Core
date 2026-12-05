@@ -3,15 +3,23 @@ plugins {
 }
 
 group = "dev.pandadevx.core"
-version = "0.2.4"
+version = "0.3.0"
 
 subprojects {
     group = rootProject.group
     version = rootProject.version
 
     plugins.withType<JavaPlugin> {
+        apply(plugin = "checkstyle")
+
         extensions.configure<JavaPluginExtension> {
             toolchain.languageVersion.set(JavaLanguageVersion.of(libs.versions.java.get()))
+        }
+
+        extensions.configure<CheckstyleExtension> {
+            toolVersion = libs.versions.checkstyle.get()
+            configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+            maxWarnings = 0
         }
 
         dependencies {
