@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PandaCoreRuntimeTest {
-    private final PandaCoreRuntime runtime = new PandaCoreRuntime();
+    private final PandaCoreRuntime runtime = new PandaCoreRuntime(new RuntimeSettings(16));
     private final List<String> released = new ArrayList<>();
     private final AtomicReference<PandaCore> provider = new AtomicReference<>();
 

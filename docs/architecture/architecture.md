@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-The `0.1.1` development build implements service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
+The `0.1.2` development build implements runtime configuration, service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 
@@ -126,6 +126,8 @@ SQLite JDBC with controlled writes, explicit transactions, migrations and a boun
 Never block the server thread waiting for worker futures during gameplay. Use ownership tokens or generation checks to discard stale asynchronous completions after session closure or shutdown.
 
 ## 9. Configuration and diagnostics
+
+At enable, the plugin reads the YAML file into immutable runtime settings after checking PacketEvents and before constructing the runtime. The runtime owns these settings for one enable cycle. The plugin logger reports the effective worker queue capacity on success and the file and key or parser location on configuration failure. [Operator settings](../../README.md#runtime-configuration)
 
 Suggested configuration areas: `pack`, `rendering`, `storage`, `diagnostics`. Validate configuration at startup and fail with actionable messages. Track counts of active attachments, viewers, sessions, packet deliveries and queued database operations. Rate-limit debug logging; do not log packet payloads or sensitive data by default. Optional integrations register only when compatible providers are present; unavailable capabilities disable corresponding features rather than destabilizing Core.
 
