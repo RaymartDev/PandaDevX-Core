@@ -1,6 +1,7 @@
 rootProject.name = "PandaCore"
 
 include("core-api", "core-common", "core-platform", "core-runtime", "core-plugin")
+include("test-consumer")
 
 dependencyResolutionManagement {
     repositories {

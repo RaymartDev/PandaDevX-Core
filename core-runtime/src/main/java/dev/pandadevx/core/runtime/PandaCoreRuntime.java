@@ -1,0 +1,66 @@
+package dev.pandadevx.core.runtime;
+
+import dev.pandadevx.core.api.PandaCore;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.Consumer;
+
+/** One enable cycle, owned by the server thread. */
+public final class PandaCoreRuntime implements PandaCore, AutoCloseable {
+    @FunctionalInterface
+    public interface StartupStage {
+        /** Record each resource's cleanup as soon as the resource is acquired. */
+        void start(Consumer<Runnable> onClose);
+    }
+
+    private enum State { NEW, STARTING, RUNNING, CLOSED }
+
+    private final Deque<Runnable> cleanup = new ArrayDeque<>();
+    private State state = State.NEW;
+
+    public void start(StartupStage... stages) {
+        if (state != State.NEW) {
+            throw new IllegalStateException("Cannot start PandaCore runtime in state " + state);
+        }
+        state = State.STARTING;
+        try {
+            for (StartupStage stage : stages) {
+                stage.start(cleanup::push);
+                if (state == State.CLOSED) {
+                    throw new IllegalStateException("PandaCore was disabled during startup");
+                }
+            }
+            state = State.RUNNING;
+        } catch (RuntimeException | Error failure) {
+            releaseResources(failure);
+            throw failure;
+        }
+    }
+
+    @Override
+    public void close() {
+        Throwable failure = releaseResources(null);
+        if (failure instanceof RuntimeException exception) {
+            throw exception;
+        }
+        if (failure instanceof Error error) {
+            throw error;
+        }
+    }
+
+    private Throwable releaseResources(Throwable failure) {
+        state = State.CLOSED;
+        while (!cleanup.isEmpty()) {
+            try {
+                cleanup.pop().run();
+            } catch (RuntimeException | Error cleanupFailure) {
+                if (failure == null) {
+                    failure = cleanupFailure;
+                } else if (failure != cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+            }
+        }
+        return failure;
+    }
+}

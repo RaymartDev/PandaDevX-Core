@@ -4,6 +4,14 @@ Use this log when a choice will affect later work, such as the supported version
 
 For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
 
+## 2026-12-06 — Publish the facade last and track cleanup at acquisition
+
+Bukkit service discovery is the first consumer contract. The facade starts as an interface so consumers can load it by type while lifecycle methods stay internal. Add service methods as their sprint items supply working implementations. [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+
+Each startup stage records its cleanup as it acquires resources. Recording only completed stages would leak resources if a stage failed partway. The runtime drains the same stack on rollback and disable, continuing past cleanup failures and preserving the original exception. The plugin records provider withdrawal before calling Bukkit registration because that call can notify listeners synchronously. [Lifecycle implementation](../../core-runtime/src/main/java/dev/pandadevx/core/runtime/PandaCoreRuntime.java)
+
+Read the supported PacketEvents version from the build's pin and require an exact match before startup. Revisit that check once the compatibility matrix covers another version. [Version catalog](../../gradle/libs.versions.toml)
+
 ## 2026-12-05 — Target Minecraft 1.21.11 for the first local alpha
 
 **Status — verified for the Sprint 1 bootstrap.** Paper and Spigot both enabled and disabled PandaCore with PacketEvents and rejected it when PacketEvents was absent. [Smoke test results](handoff.md#sprint-1-server-checks)
