@@ -10,5 +10,11 @@
         <module name="AvoidStarImport"/>
         <module name="RedundantImport"/>
         <module name="UnusedImports"/>
+        <module name="RegexpSinglelineJava">
+            <property name="format"
+                      value="^(?!\s*(package|import)\s)[^&quot;]*\b(java|javax|org|com|net|io|dev)\.[a-z0-9_.]+\.[A-Z][A-Za-z0-9_]*\b"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Inline fully qualified class names are prohibited; use an explicit import instead."/>
+        </module>
     </module>
 </module>
