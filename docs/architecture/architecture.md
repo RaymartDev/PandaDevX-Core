@@ -133,7 +133,7 @@ Suggested configuration areas: `pack`, `rendering`, `storage`, `diagnostics`. Va
 
 Use Gradle Kotlin DSL and pinned dependencies, JUnit 5 for pure logic and compatible mock tests where useful. Run CI builds and real server smoke checks. Select a modern Minecraft version, its required Java version, and compatible PacketEvents release before coding; pin and document exact versions after verification. Standard `plugin.yml` with the actual PacketEvents plugin name verified from its artifact. Use common Bukkit APIs and isolate Paper-only capabilities; verify both platforms, not merely compilation.
 
-Internal alpha outputs: one PandaCore plugin JAR and separate API JAR. Maintain semantic versioning, API compatibility notes and architectural decision records. Do not guarantee packet compatibility, resource pack compatibility or performance across untested releases.
+Internal alpha outputs: one PandaCore plugin JAR and separate API JAR. Follow the [PandaCore versioning rules](../rules/rules.md#versioning) and maintain API compatibility notes and architectural decision records. Do not guarantee packet compatibility, resource pack compatibility or performance across untested releases.
 
 ## 11. Architecture decisions
 
