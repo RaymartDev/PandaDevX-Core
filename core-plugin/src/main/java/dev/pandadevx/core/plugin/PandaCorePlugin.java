@@ -1,7 +1,9 @@
 package dev.pandadevx.core.plugin;
 
 import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.platform.BukkitItemIdentityStore;
 import dev.pandadevx.core.platform.BukkitSchedulerService;
+import dev.pandadevx.core.platform.BukkitTextService;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
 import dev.pandadevx.core.runtime.RuntimeSettings;
 import java.io.File;
@@ -26,7 +28,7 @@ public final class PandaCorePlugin extends JavaPlugin {
             saveDefaultConfig();
             RuntimeSettings settings = RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml"));
             BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
-            runtime = new PandaCoreRuntime(settings, scheduler);
+            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this));
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {

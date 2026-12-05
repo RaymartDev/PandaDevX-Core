@@ -1,9 +1,13 @@
 package dev.pandadevx.core.runtime;
 
+import dev.pandadevx.core.api.ItemIdentity;
+import dev.pandadevx.core.api.ItemIdentityStore;
 import dev.pandadevx.core.api.PandaCore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,6 +18,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PandaCoreRuntimeTest {
     private final PandaCoreRuntime runtime = new PandaCoreRuntime(new RuntimeSettings(16), owner -> {
         throw new AssertionError("Lifecycle tests do not schedule work");
+    }, (player, template, placeholders) -> {
+        throw new AssertionError("Lifecycle tests do not send messages");
+    }, new ItemIdentityStore() {
+        @Override
+        public void write(ItemStack item, ItemIdentity identity) {
+            throw new AssertionError("Lifecycle tests do not write item identity");
+        }
+
+        @Override
+        public Optional<ItemIdentity> read(ItemStack item) {
+            throw new AssertionError("Lifecycle tests do not read item identity");
+        }
     });
     private final List<String> released = new ArrayList<>();
     private final AtomicReference<PandaCore> provider = new AtomicReference<>();

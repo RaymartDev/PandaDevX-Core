@@ -1,5 +1,10 @@
 # PandaCore changelog
 
+## 0.1.4 — Shared text and item identity
+
+- Send styled MiniMessage templates on Paper and Spigot with literal placeholders for user input.
+- Validate namespaced keys and round-trip item type and optional instance UUID through persistent metadata. Identity survives renaming and writes preserve other metadata.
+
 ## 0.1.3 — Owner-scoped scheduling
 
 - Expose delayed server-thread callbacks, bounded background work and Bukkit listener registrations through independently closeable plugin scopes.

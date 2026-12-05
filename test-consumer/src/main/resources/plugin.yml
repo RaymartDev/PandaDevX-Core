@@ -5,8 +5,8 @@ api-version: '1.21.11'
 depend: [PandaCore]
 commands:
   pandacoresmoke:
-    description: Exercise PandaCore scheduler teardown on a test server with queue capacity 1
-    usage: /pandacoresmoke <owners|consumer-disable|core-disable>
+    description: Exercise PandaCore scheduling, text or item identity on a test server
+    usage: /pandacoresmoke <owners|consumer-disable|core-disable|text|identity>
     permission: pandacoretestconsumer.smoke
 permissions:
   pandacoretestconsumer.smoke:
