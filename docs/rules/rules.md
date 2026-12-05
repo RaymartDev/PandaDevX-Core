@@ -9,6 +9,27 @@ Use these rules when implementing or reviewing PandaCore changes. The [architect
 3. Make the smallest end-to-end change that meets the acceptance criteria. Use plain Java and pass dependencies through constructors. Introduce a new abstraction when a concrete caller or platform boundary needs it.
 4. Exercise the change through its normal entry point. Preserve behavior that existing callers rely on. If the change acquires resources or writes state, check what happens when it fails partway or runs again.
 
+## Git and release workflow
+
+Use `develop`, the default branch, to integrate day-to-day work. Start feature and fix branches from `develop` and open their pull requests back into `develop`. Use `main` for releases.
+
+1. **`develop` → `version/<version>`**. When the release scope is ready, cut a branch such as `version/1.1.0`. Use it for the version bump, release notes, and fixes discovered during validation.
+2. **`version/<version>` → `develop`**. After CI and the applicable smoke tests pass, merge the release preparation back through a pull request so fixes carry forward.
+3. **`develop` → `main`**. Promote the reviewed release candidate through a pull request. Keep unrelated changes out of `develop` during this short promotion window. If its contents change, recheck the release scope and validate the resulting candidate before merging.
+4. **Tag the release on `main`**. After CI passes on the release commit, tag it with the matching version, such as `v1.1.0`. Use the artifacts built from that commit when publishing.
+
+## Versioning
+
+Use `MAJOR.MINOR.PATCH` for PandaCore releases. The first MVP baseline is `1.0.0`. The existing `0.1.0` build is the internal alpha.
+
+| Part | When to increment | Example |
+| --- | --- | --- |
+| Patch (third) | Ship a small fix or adjustment to a released slice. | `1.0.0` → `1.0.1` |
+| Minor (second) | Ship a completed sprint slice. A sprint can include several slices. Reset patch to zero. | `1.0.1` → `1.1.0` |
+| Major (first) | Ship a new MVP baseline or a change of comparable scope. Reset minor and patch to zero. | `1.4.2` → `2.0.0` for MVP 2 |
+
+Bump the version when preparing a release. Use the same number in the Gradle project version, the `version/<version>` branch, and the `v<version>` tag. Gradle carries the project version into the plugin descriptor and both JAR filenames.
+
 ## Reuse and helper classes
 
 - When two callers implement the same rule and a fix would need to reach both, give that rule one implementation. Search for an existing method first. Extract a private method for repetition within one class. For repetition across classes, put the operation on its natural owner or extract a focused helper class.
