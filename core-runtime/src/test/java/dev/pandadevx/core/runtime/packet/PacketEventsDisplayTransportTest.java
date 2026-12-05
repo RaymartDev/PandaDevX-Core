@@ -6,9 +6,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PacketEventsDisplayTransportTest {
+    @Test
+    void canBeConstructedBeforePacketEventsStarts() {
+        assertNotNull(new PacketEventsDisplayTransport());
+    }
+
     @Test
     void skipsOccupiedRealAndVirtualIds() {
         AtomicInteger counter = new AtomicInteger(20);

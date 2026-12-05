@@ -63,7 +63,7 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
     private record Registration(Scope owner, Listener listener) { }
 
-    private final MinecraftVersionAdapters minecraft;
+    private MinecraftVersionAdapters minecraft;
     private final ConcurrentMap<UUID, ConcurrentMap<Integer, CopyOnWriteArrayList<Registration>>> listeners =
             new ConcurrentHashMap<>();
     // Each value is accessed exclusively on its user's channel event loop.
@@ -92,9 +92,7 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
     private PlayerManager players;
     private volatile State state = State.NEW;
 
-    public PacketEventsDisplayTransport() {
-        this(MinecraftVersionAdapters.detect());
-    }
+    public PacketEventsDisplayTransport() { }
 
     public PacketEventsDisplayTransport(MinecraftVersionAdapters minecraft) {
         this.minecraft = Objects.requireNonNull(minecraft, "minecraft");
@@ -106,6 +104,10 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
             throw new IllegalStateException("Cannot start display packet transport in state " + state);
         }
         PacketEventsAPI<?> api = PacketEvents.getAPI();
+        if (minecraft == null) {
+            // A plugin can construct the transport before PacketEvents enables.
+            minecraft = MinecraftVersionAdapters.detect();
+        }
         events = api.getEventManager();
         players = api.getPlayerManager();
         onClose.accept(this::close);
