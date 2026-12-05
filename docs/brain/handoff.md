@@ -4,14 +4,16 @@ Use this page to resume work. Replace stale entries when the state changes. Keep
 
 | Field | Current state |
 | --- | --- |
-| Sprint status | M0 complete. S2.1 service discovery and lifecycle rollback verified locally at `0.2.1`. |
+| Sprint status | M0 complete. S2.1 service discovery and lifecycle rollback complete. The current build is `0.1.1`. |
 | Build verified | Java 21.0.8, Gradle 9.5.1. The clean build produced the plugin, public API and dependent test plugin. [Build commands and artifacts](../../README.md#getting-started) |
 | CI | S2.1 awaits a remote build. The last recorded CI check was [Sprint 1 build #1](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47539677627). |
-| Next action | Implement S2.2 typed YAML configuration and startup failure reporting. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+| Next action | Start S2.2 at `0.1.2` for typed YAML configuration and startup failure reporting. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
 
 ## S2.1 service checks
 
-Tested implementation commit `d67e076` on Minecraft 1.21.11. Every run used the same `PandaCore-0.2.1.jar`, SHA-256 `d5dffa959e825f778520a0c01aea94ff4c884091426b2e05565f574bb8a29137`.
+The corrected `PandaCore-0.1.1.jar` has SHA-256 `2d49c1ba58a953a8712a22e78c56c7da0c5f2932f2018918ceb680a92e3bab40`. Its clean build and all three lifecycle tests passed. The API JAR is byte-identical to the earlier build. An entry-by-entry comparison of the plugin and test consumer found only the version field in each `plugin.yml` changed.
+
+The Minecraft 1.21.11 server checks below ran on implementation commit `d67e076` using the earlier `PandaCore-0.2.1.jar`, SHA-256 `d5dffa959e825f778520a0c01aea94ff4c884091426b2e05565f574bb8a29137`.
 
 | Check | Observed result |
 | --- | --- |

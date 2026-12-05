@@ -1,6 +1,6 @@
 # PandaCore changelog
 
-## 0.2.1 — Sprint 2 development
+## 0.1.1 — Sprint 2 development
 
 - Publish the PandaCore facade through Bukkit after checking the enabled PacketEvents version. Withdraw the provider on shutdown and roll back partial startup in reverse acquisition order.
 - Add a dependent test plugin that resolves the facade from the server using the separate API JAR.

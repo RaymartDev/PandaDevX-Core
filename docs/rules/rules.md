@@ -27,12 +27,12 @@ Use `develop`, the default branch, to integrate day-to-day work. Start feature a
 
 ## Versioning
 
-Use `MAJOR.MINOR.PATCH` for PandaCore releases. The first MVP baseline is `1.0.0`. Sprint 1 shipped the `0.1.0` bootstrap. Sprint 2 development starts at `0.2.1` with S2.1.
+Use `MAJOR.MINOR.PATCH` for PandaCore releases. The first MVP baseline is `1.0.0`. Sprint 2 continues from the `0.1.0` bootstrap on `main`. Increment the patch for each Sprint 2 implementation step. S2.1 uses `0.1.1` and S2.2 uses `0.1.2`.
 
 | Part | When to increment | Example |
 | --- | --- | --- |
-| Patch (third) | Ship a small fix or adjustment to a released slice. | `1.0.0` → `1.0.1` |
-| Minor (second) | Ship a completed sprint slice. A sprint can include several slices. Reset patch to zero. | `1.0.1` → `1.1.0` |
+| Patch (third) | Complete an implementation step within the current sprint line or ship a fix. | `0.1.1` → `0.1.2` |
+| Minor (second) | Ship a completed sprint slice designated for a minor release. Reset patch to zero. | `1.0.1` → `1.1.0` |
 | Major (first) | Ship a new MVP baseline or a change of comparable scope. Reset minor and patch to zero. | `1.4.2` → `2.0.0` for MVP 2 |
 
 Set the version when preparing a release, or at the start of a development slice with an assigned version. At release, use the same number in the Gradle project version, the `version/<version>` branch, and the `v<version>` tag. Gradle carries the project version into the plugin descriptor and artifact filenames.

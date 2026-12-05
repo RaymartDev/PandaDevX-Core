@@ -1,6 +1,6 @@
 # Sprint 2 — Build the M1 runtime
 
-Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.2.1` build publishes the facade and rolls back partial startup. S2.2 is next. [S2.1 verification](../brain/handoff.md#s21-service-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.1` build publishes the facade and rolls back partial startup. S2.2 will use `0.1.2`. [S2.1 verification](../brain/handoff.md#s21-service-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
 
 ## Implementation order
 

@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status.** Sprint 2 development starts at `0.2.1`. PandaCore publishes its first Bukkit service. The features below describe the full MVP scope.
+**Status.** Sprint 2 development starts at `0.1.1`. PandaCore publishes its first Bukkit service. The features below describe the full MVP scope.
 
 ## Features
 
@@ -91,16 +91,16 @@ The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.2.1.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
-| `core-api/build/libs/panda-core-api-0.2.1.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
-| `test-consumer/build/libs/test-consumer-0.2.1.jar` | Install on a test server to exercise dependent plugin startup. Look for `Acquired the PandaCore service` in its enable log. |
+| `core-plugin/build/libs/PandaCore-0.1.1.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.1.1.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.1.1.jar` | Install on a test server to exercise dependent plugin startup. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.2.1.jar
+└── PandaCore-0.1.1.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.

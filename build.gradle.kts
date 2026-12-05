@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.pandadevx.core"
-version = "0.2.1"
+version = "0.1.1"
 
 subprojects {
     group = rootProject.group

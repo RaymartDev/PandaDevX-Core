@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-The `0.2.1` development build implements service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
+The `0.1.1` development build implements service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 
