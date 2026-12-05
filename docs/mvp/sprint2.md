@@ -1,13 +1,13 @@
 # Sprint 2 — Build the M1 runtime
 
-Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.1` build publishes the facade and rolls back partial startup. S2.2 will use `0.1.2`. [S2.1 verification](../brain/handoff.md#s21-service-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.2` build validates YAML settings before publishing the service. S2.3 will use `0.1.3` for owner-scoped scheduling and listeners. [S2.2 verification](../brain/handoff.md#s22-configuration-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
 
 ## Implementation order
 
 - [x] **S2.1 — Publish the service through Bukkit.** Requires M0. Put the facade in `core-api`, lifecycle orchestration in `core-runtime`, and wiring in `core-plugin`. Check the enabled PacketEvents dependency against the supported version before acquiring resources. Publish the facade through Bukkit ServicesManager after successful initialization. Use a small dependent plugin throughout the sprint as the consumer.
   **Acceptance.** Compile the consumer against the API JAR and provided Bukkit API. Declare `depend: [PandaCore]` and retrieve the provider on enable. Test the unsupported dependency path and verify the error identifies the detected and supported versions. Inject a failure after acquisition and verify reverse-order cleanup, no published provider, and harmless repeated cleanup. Include a stage that acquires a resource and then fails before finishing.
 
-- [ ] **S2.2 — Validate runtime configuration and report startup failures.** Requires S2.1. Load typed YAML settings for the runtime, including bounded worker capacity. Validate before starting workers or publishing services. Give startup and shutdown messages a consistent plugin logger.
+- [x] **S2.2 — Validate runtime configuration and report startup failures.** Requires S2.1. Load typed YAML settings for the runtime, including bounded worker capacity. Validate before starting workers or publishing services. Give startup and shutdown messages a consistent plugin logger.
   **Acceptance.** Start with defaults, then with a valid override. Supply malformed YAML, a wrong field type, and an out-of-range capacity in separate runs. Each failure identifies the file and offending location or key, leaves the service unavailable, and allows a clean start after correction.
 
 - [ ] **S2.3 — Give scheduled work and listeners an owner.** Requires S2.2. Expose the scheduler through the facade. Support server-thread callbacks, bounded worker execution, and owner-scoped cancellation of tasks and Bukkit listeners. Reject new work during shutdown and discard late completions after an owner closes.

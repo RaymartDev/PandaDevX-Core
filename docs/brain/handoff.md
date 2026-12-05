@@ -4,10 +4,25 @@ Use this page to resume work. Replace stale entries when the state changes. Keep
 
 | Field | Current state |
 | --- | --- |
-| Sprint status | M0 complete. S2.1 service discovery and lifecycle rollback complete. The current build is `0.1.1`. |
-| Build verified | Java 21.0.8, Gradle 9.5.1. The clean build produced the plugin, public API and dependent test plugin. [Build commands and artifacts](../../README.md#getting-started) |
-| CI | S2.1 awaits a remote build. The last recorded CI check was [Sprint 1 build #1](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47539677627). |
-| Next action | Start S2.2 at `0.1.2` for typed YAML configuration and startup failure reporting. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+| Sprint status | M0 complete. S2.1 merged into `develop` at `698c1e8`. S2.2 passed its acceptance checks at `0.1.2`. |
+| Build verified | Java 21.0.8, Gradle 9.5.1. The clean build passed 10 YAML loader cases and 3 lifecycle tests. The plugin contains the default configuration. [Build commands and artifacts](../../README.md#getting-started) |
+| CI | S2.2 has local results. The [S2.1 pull request build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47543626323) passed. |
+| Next action | Review and merge S2.2, then start S2.3 at `0.1.3` for owner-scoped tasks and listeners. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+
+## S2.2 configuration checks
+
+Implementation commit `901bc36`. Both servers used byte-identical copies of `PandaCore-0.1.2.jar`, SHA-256 `03fdc4bce0814c19cf3c310561b0ba5dd55f4cfc2555b4991a78fa4779ecbd61`. The test matrix used Minecraft 1.21.11, Paper 132 (`c5eb079`), Spigot `4598-Spigot-56165ca-d74c5d8`, Java 21.0.8 and PacketEvents 2.14.0.
+
+Seven starts passed on each server. Every run reached `Done` and exited normally on `stop`. Every supplied configuration remained byte-for-byte intact.
+
+| Configuration | Result on both servers |
+| --- | --- |
+| First startup | Created the default file, logged capacity 256 and published the service to the dependent plugin. |
+| Unclosed YAML sequence, then 32 | Reported the filename, line and column. After correction, logged capacity 32 and the consumer acquired the service. |
+| Quoted `'32'`, then 64 | Reported the file, key and required integer type. After correction, logged capacity 64 and the consumer acquired the service. |
+| 4097, then 128 | Reported the file, key, offending value and allowed range. After correction, logged capacity 128 and the consumer acquired the service. |
+
+In all six invalid starts, the dependent plugin reported the service unavailable. All eight successful starts logged runtime shutdown.
 
 ## S2.1 service checks
 
