@@ -4,6 +4,10 @@ Use this log when a choice will affect later work, such as the supported version
 
 For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
 
+## 2026-12-06 — Tie scheduler work to closeable plugin scopes
+
+Each handle owns its registered listeners, delayed callbacks and outstanding worker jobs. A plugin can close one handle while its other scopes stay active. The Bukkit adapter closes every scope belonging to a disabling plugin and serializes scope closure with the posting of worker completions. Pending work is cancelled and running work receives interruption, so shutdown can finish without waiting for a worker. The configured capacity counts queued jobs behind one worker. Start with one worker to bound concurrent background activity and revisit that count when representative workloads show sustained saturation. [Scheduler contract](../../core-api/src/main/java/dev/pandadevx/core/api/TaskScope.java) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+
 ## 2026-12-06 — Validate the on-disk settings before constructing the runtime
 
 Install the bundled default file on first use, then load the on-disk YAML with Bukkit's throwing parser. Reading the raw value preserves the distinction between an integer and a quoted string. A malformed or incomplete file must surface to the operator before consumers can obtain a service. Keep the validated settings in the runtime for the lifetime of that enable cycle. [Configuration design](../architecture/architecture.md#9-configuration-and-diagnostics)

@@ -1,5 +1,10 @@
 # PandaCore changelog
 
+## 0.1.3 — Owner-scoped scheduling
+
+- Expose delayed server-thread callbacks, bounded background work and Bukkit listener registrations through independently closeable plugin scopes.
+- Cancel pending work on scope closure or plugin disable, discard late worker completions and report worker queue saturation to the caller.
+
 ## 0.1.2 — Runtime configuration
 
 - Create `plugins/PandaCore/config.yml` on first startup. Load the worker queue capacity as a bounded integer before publishing the service.

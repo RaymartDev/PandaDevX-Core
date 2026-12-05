@@ -1,6 +1,6 @@
 # Sprint 2 — Build the M1 runtime
 
-Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.2` build validates YAML settings before publishing the service. S2.3 will use `0.1.3` for owner-scoped scheduling and listeners. [S2.2 verification](../brain/handoff.md#s22-configuration-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.1.2` build validates YAML settings before publishing the service. The `0.1.3` build adds owner-scoped scheduling and listeners. [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
 
 ## Implementation order
 
@@ -17,6 +17,10 @@ Deliver a Bukkit service that a dependent plugin can discover, use to schedule w
   **Acceptance.** Deliver a styled message on both servers and verify formatting and literal user input. Round-trip a namespaced type and an optional instance UUID through item metadata, rename the item, and read the same identity. Cover invalid keys, an ordinary item with no identity, and malformed stored metadata. Check that existing unrelated metadata survives the write. M3 owns the item registry, model binding and versioned item serialization.
 
 - [ ] **S2.5 — Verify the candidate on both servers.** Requires S2.1–S2.4. Run the exit checks below against one candidate commit and record its results in the [handoff](../brain/handoff.md).
+
+## Scheduler smoke check
+
+Install the test consumer and PandaCore on a disposable Paper or Spigot server with PacketEvents 2.14.0. Set `worker.queue-capacity` to `1` before startup. Run `pandacoresmoke owners` and then `pandacoresmoke consumer-disable` in the server console, waiting for the matching pass message each time. Stop and restart the server, then run `pandacoresmoke core-disable` and check its pass message before stopping. Both disable checks leave their target plugin disabled until restart.
 
 ## M1 exit checks
 

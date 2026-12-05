@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-The `0.1.2` development build implements runtime configuration, service discovery and lifecycle rollback. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
+The `0.1.3` development build implements runtime configuration, service discovery, lifecycle rollback and owner-scoped scheduling. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 
@@ -60,7 +60,7 @@ Dependencies should flow from orchestration to service contracts and adapters. A
 
 ## 4. Public API and lifecycle
 
-The published `dev.pandadevx.core.api.PandaCore` interface supports discovery in S2.1. The methods below illustrate planned contracts for later slices.
+The published `dev.pandadevx.core.api.PandaCore` interface supports discovery and exposes `scheduler()`. The other methods below illustrate planned contracts.
 
 ```java
 public interface PandaCore {
@@ -78,6 +78,8 @@ public interface PandaCore {
 Expose domain operations rather than generic packet objects; low-level packet wrappers remain internal unless a concrete public use case requires an independent contract. Consumers declare `depend: [PandaCore]`, compile against `core-api`, and retrieve `PandaCore` through Bukkit ServicesManager. Use explicit plugin ownership or registration handles for resources; do not rely on global mutable singletons.
 
 Startup: validate dependencies and configuration → detect capabilities → initialize scheduler/storage → initialize asset, item, GUI and entity services → register listeners → publish API. Asset registration occurs in an explicit startup window, with compilation after contributors register. Shutdown reverses dependencies: reject new operations, close sessions, remove virtual displays, unregister listeners/services, cancel tasks, drain bounded storage work and close resources. Roll back partially initialized services on failure. No server-wide `/reload` support promised.
+
+The Bukkit scheduler adapter uses a single worker and a bounded waiting queue shared by all scopes. Each scope belongs to an enabled Bukkit plugin and tracks its own tasks and listener registrations. Open, submit, register and close on the server thread. Results and failures return to that thread through Bukkit's scheduler. Scope closure removes queued work, requests interruption of running work and discards late completions. Plugin disable closes its scopes automatically. PandaCore closes the scheduler before withdrawing the service.
 
 ## 5. Packet and virtual entity design
 

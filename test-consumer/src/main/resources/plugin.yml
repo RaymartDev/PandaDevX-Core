@@ -3,3 +3,11 @@ version: '${version}'
 main: dev.pandadevx.core.testconsumer.PandaCoreTestConsumer
 api-version: '1.21.11'
 depend: [PandaCore]
+commands:
+  pandacoresmoke:
+    description: Exercise PandaCore scheduler teardown on a test server with queue capacity 1
+    usage: /pandacoresmoke <owners|consumer-disable|core-disable>
+    permission: pandacoretestconsumer.smoke
+permissions:
+  pandacoretestconsumer.smoke:
+    default: op

@@ -1,6 +1,7 @@
 package dev.pandadevx.core.runtime;
 
 import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.api.SchedulerService;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
@@ -18,14 +19,21 @@ public final class PandaCoreRuntime implements PandaCore, AutoCloseable {
 
     private final Deque<Runnable> cleanup = new ArrayDeque<>();
     private final RuntimeSettings settings;
+    private final SchedulerService scheduler;
     private State state = State.NEW;
 
-    public PandaCoreRuntime(RuntimeSettings settings) {
+    public PandaCoreRuntime(RuntimeSettings settings, SchedulerService scheduler) {
         this.settings = Objects.requireNonNull(settings);
+        this.scheduler = Objects.requireNonNull(scheduler);
     }
 
     public RuntimeSettings settings() {
         return settings;
+    }
+
+    @Override
+    public SchedulerService scheduler() {
+        return scheduler;
     }
 
     public void start(StartupStage... stages) {
