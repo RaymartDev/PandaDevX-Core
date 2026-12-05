@@ -17,12 +17,15 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
     @Override
     public void onEnable() {
         PluginManager plugins = getServer().getPluginManager();
+        // A server can enable the consumer after PandaCore disabled itself and unloaded its API.
+        if (!plugins.isPluginEnabled("PandaCore")) {
+            serviceUnavailable(plugins);
+            return;
+        }
         ServicesManager services = getServer().getServicesManager();
-        // Spigot can call onEnable after a dependency disabled itself during startup.
         core = services.load(PandaCore.class);
-        if (!plugins.isPluginEnabled("PandaCore") || core == null) {
-            getLogger().severe("PandaCore service unavailable");
-            plugins.disablePlugin(this);
+        if (core == null) {
+            serviceUnavailable(plugins);
             return;
         }
         int providers = services.getRegistrations(PandaCore.class).size();
@@ -32,6 +35,11 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
             return;
         }
         getLogger().info("Acquired the PandaCore service from its sole provider");
+    }
+
+    private void serviceUnavailable(PluginManager plugins) {
+        getLogger().severe("PandaCore service unavailable");
+        plugins.disablePlugin(this);
     }
 
     @Override
