@@ -164,16 +164,17 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
         }
 
         @Override
-        public Display createAttachment(UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
-            return createDisplay(subjectId, appearance, Objects.requireNonNull(renderer));
+        public Display createAttachment(UUID subjectId, Appearance appearance, WearerVisibility wearerVisibility) {
+            return createDisplay(subjectId, appearance, Objects.requireNonNull(wearerVisibility, "wearerVisibility"));
         }
 
-        private Display createDisplay(UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
+        private Display createDisplay(UUID subjectId, Appearance appearance, WearerVisibility wearerVisibility) {
             requireServerThread();
             if (closed || !owner.isEnabled()) {
                 throw new IllegalStateException("Virtual display scope is closed");
             }
-            OwnedDisplay display = new OwnedDisplay(this, Objects.requireNonNull(subjectId), appearance, renderer);
+            OwnedDisplay display = new OwnedDisplay(this, Objects.requireNonNull(subjectId), appearance,
+                    wearerVisibility);
             displays.add(display);
             return display;
         }
@@ -198,16 +199,17 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
     private final class OwnedDisplay implements Display {
         private final OwnedScope scope;
         private final UUID subjectId;
-        private final AttachmentRenderer renderer;
+        private final WearerVisibility wearerVisibility;
         private final Map<UUID, Tracking> viewers = new HashMap<>();
         private Appearance appearance;
         private DisplayUpdate metadata;
         private boolean closed;
 
-        private OwnedDisplay(OwnedScope scope, UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
+        private OwnedDisplay(OwnedScope scope, UUID subjectId, Appearance appearance,
+                             WearerVisibility wearerVisibility) {
             this.scope = scope;
             this.subjectId = subjectId;
-            this.renderer = renderer;
+            this.wearerVisibility = wearerVisibility;
             update(appearance);
         }
 
@@ -258,12 +260,15 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             }
         }
 
+        private boolean isAttachment() {
+            return wearerVisibility != null;
+        }
+
         private AttachmentFrame frame(Player subject) {
-            if (renderer == null) {
+            if (!isAttachment()) {
                 return AttachmentFrame.reference(subject.getLocation(), appearance);
             }
-            return AttachmentFrame.attachment(subject, appearance, minecraft.attachmentGeometry(),
-                    renderer == AttachmentRenderer.PASSENGER);
+            return AttachmentFrame.attachment(subject, appearance, minecraft.attachmentGeometry());
         }
     }
 
@@ -284,7 +289,10 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             if (viewer == null || subject == null || viewer.isDead() || subject.isDead()
                     || viewer.getWorld() != subject.getWorld()
                     || (viewer != subject && (!viewer.canSee(subject)
-                    || !trackedBy.computeIfAbsent(subject, Player::getTrackedBy).contains(viewer)))) {
+                    || !trackedBy.computeIfAbsent(subject, Player::getTrackedBy).contains(viewer)))
+                    || (viewer == subject && display.isAttachment()
+                    && !WearerVisibilityPolicy.shouldShowToWearer(display.wearerVisibility, subject.getPose(),
+                    subject.getLocation().getPitch(), display.appearance))) {
                 despawn(viewer);
                 return;
             }
@@ -295,7 +303,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
                 despawn(viewer);
             }
             AttachmentFrame frame = frames.computeIfAbsent(display, ignored -> display.frame(subject));
-            boolean passenger = display.renderer == AttachmentRenderer.PASSENGER;
+            boolean passenger = display.isAttachment();
             if (spawned == null) {
                 Connection connection = packets.connection(viewer);
                 if (connection != null) {
@@ -303,8 +311,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
                     int subjectId = subject.getEntityId();
                     int[] initialPassengers = passenger ? subject.getPassengers().stream().filter(viewer::canSee)
                             .mapToInt(Entity::getEntityId).toArray() : null;
-                    connection.spawn(id, frame.position(), display.metadata, frame.transform(),
-                            display.renderer == AttachmentRenderer.MOVEMENT);
+                    connection.spawn(id, frame.position(), display.metadata, frame.transform());
                     if (passenger) {
                         try {
                             connection.mount(subjectId, id, initialPassengers);
@@ -345,7 +352,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             boolean sendPackets = viewer != null && previous.connection.isCurrent(viewer);
             try {
                 try {
-                    if (display.renderer == AttachmentRenderer.PASSENGER) {
+                    if (display.isAttachment()) {
                         previous.connection.unmount(previous.subjectId, previous.id, sendPackets);
                     }
                 } finally {

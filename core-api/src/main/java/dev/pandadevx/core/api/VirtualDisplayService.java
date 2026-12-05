@@ -10,9 +10,14 @@ public interface VirtualDisplayService {
     /** The scope closes automatically when its owner is disabled. */
     Scope openScope(Plugin owner);
 
-    /** Transport used by a pose-aware attachment. */
-    enum AttachmentRenderer {
-        MOVEMENT, PASSENGER
+    /** Controls whether the subject sees their own virtual attachment. */
+    enum WearerVisibility {
+        /** Never spawn the attachment for the wearer. Prevents all first-person view obstruction. */
+        HIDDEN,
+        /** Show to the wearer when standing or sneaking at level pitch; hide on steep pitch, swimming, or gliding. */
+        PITCH_CULLED,
+        /** Always show the attachment to the wearer when eligible. */
+        ALWAYS
     }
 
     /** A fixed billboard with a uniform scale and offsets from the subject's feet in blocks. */
@@ -36,8 +41,13 @@ public interface VirtualDisplayService {
         /** Create a logical display with no eligible viewers. */
         Display create(UUID subjectId, Appearance appearance);
 
-        /** Create a pose-aware attachment with no eligible viewers. */
-        Display createAttachment(UUID subjectId, Appearance appearance, AttachmentRenderer renderer);
+        /** Create a pose-aware passenger attachment hidden from the wearer by default. */
+        default Display createAttachment(UUID subjectId, Appearance appearance) {
+            return createAttachment(subjectId, appearance, WearerVisibility.HIDDEN);
+        }
+
+        /** Create a pose-aware passenger attachment with the given wearer visibility policy. */
+        Display createAttachment(UUID subjectId, Appearance appearance, WearerVisibility wearerVisibility);
 
         @Override
         void close();

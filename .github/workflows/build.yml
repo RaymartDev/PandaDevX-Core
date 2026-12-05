@@ -2,8 +2,15 @@ name: Build PandaCore
 
 on:
   push:
+    branches:
+      - develop
+      - main
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -24,6 +31,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
       - name: Build and test
         run: sh ./gradlew --no-daemon clean build
