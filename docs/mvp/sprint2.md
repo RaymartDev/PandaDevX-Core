@@ -24,7 +24,7 @@ Install the test consumer and PandaCore on a disposable Paper or Spigot server w
 
 ## Text and item identity smoke check
 
-Install `PandaCore-0.1.4.jar` and `test-consumer-0.1.4.jar` with PacketEvents 2.14.0 on both test servers.
+Install the PandaCore and test consumer JARs from the same build with PacketEvents 2.14.0 on both test servers.
 
 1. Run `pandacoresmoke identity` in the console. Wait for `Item identity smoke check passed`. The command checks a type and UUID round-trip, rename, type-only rewrite, preservation of lore and unrelated PDC data, and both absent and malformed identity.
 2. In game, run `/pandacoresmoke text` with the test consumer's smoke permission. Verify that `PandaCore` appears bold and teal (`#34c9a5`) and that `<red>literal</red>` appears in gray with the angle brackets and tags visible.
