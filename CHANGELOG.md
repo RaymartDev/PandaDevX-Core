@@ -1,5 +1,10 @@
 # PandaCore changelog
 
+## 0.2.2 — Sprint 3 development
+
+- Add a real golden-axe `ItemDisplay` as the reference for the test consumer's back and head anchors.
+- Add an internal PacketEvents adapter for sending, observing, modifying and cancelling ItemDisplay updates with owner-scoped listeners and packet counters.
+
 ## 0.2.0 — M1 runtime
 
 - Publish the Bukkit service with validated runtime configuration, startup rollback, and owner-scoped scheduling and listeners.
