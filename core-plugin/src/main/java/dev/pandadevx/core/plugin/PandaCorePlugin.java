@@ -6,6 +6,9 @@ import dev.pandadevx.core.platform.BukkitSchedulerService;
 import dev.pandadevx.core.platform.BukkitTextService;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
 import dev.pandadevx.core.runtime.RuntimeSettings;
+import dev.pandadevx.core.runtime.display.BukkitVirtualDisplayService;
+import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
+import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +31,11 @@ public final class PandaCorePlugin extends JavaPlugin {
             saveDefaultConfig();
             RuntimeSettings settings = RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml"));
             BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
-            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this));
+            MinecraftVersionAdapters minecraft = MinecraftVersionAdapters.detect();
+            PacketEventsDisplayTransport packets = new PacketEventsDisplayTransport(minecraft);
+            BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft);
+            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this),
+                    displays);
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {
@@ -41,6 +48,8 @@ public final class PandaCorePlugin extends JavaPlugin {
                     }
                 });
                 scheduler.start();
+                packets.start(onClose);
+                displays.start(onClose);
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);
             });
             getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());

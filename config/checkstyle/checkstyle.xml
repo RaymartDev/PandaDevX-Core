@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+
+    <module name="TreeWalker">
+        <module name="AvoidStarImport"/>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+        <module name="RegexpSinglelineJava">
+            <property name="format"
+                      value="^(?!\s*(package|import)\s)[^&quot;]*\b(java|javax|org|com|net|io|dev)\.[a-z0-9_.]+\.[A-Z][A-Za-z0-9_]*\b"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Inline fully qualified class names are prohibited; use an explicit import instead."/>
+        </module>
+    </module>
+</module>

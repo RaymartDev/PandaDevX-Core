@@ -1,2 +1,5 @@
 .gradle/
 build/
+/AGENTS.md
+/docs/
+/runbook/
