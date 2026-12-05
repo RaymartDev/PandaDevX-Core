@@ -1,6 +1,6 @@
 # PandaCore — Architecture
 
-The `0.1.4` development build adds shared text and item identity to the Bukkit runtime. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
+The `0.2.0` release completes the M1 Bukkit runtime, including shared text and item identity. See the [MVP](../mvp/MVP.md) for the remaining scope and release gates.
 
 ## 1. Principles
 

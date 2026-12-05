@@ -1,5 +1,11 @@
 # PandaCore changelog
 
+## 0.2.0 — M1 runtime
+
+- Publish the Bukkit service with validated runtime configuration, startup rollback, and owner-scoped scheduling and listeners.
+- Provide MiniMessage player messages and persistent item identity on Paper and Spigot.
+- Verify the combined runtime on Minecraft 1.21.11 with Java 21 and PacketEvents 2.14.0. [M1 acceptance results](docs/brain/verification.md#s25-m1-runtime-candidate)
+
 ## 0.1.4 — Shared text and item identity
 
 - Send styled MiniMessage templates on Paper and Spigot with literal placeholders for user input.
