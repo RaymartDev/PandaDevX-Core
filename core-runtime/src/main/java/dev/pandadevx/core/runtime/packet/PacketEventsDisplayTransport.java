@@ -8,11 +8,18 @@ import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,10 +27,13 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
-/** Internal transport for item and scale updates to a known ItemDisplay. */
+/** Internal transport for ItemDisplay packets. */
 public final class PacketEventsDisplayTransport implements AutoCloseable {
     @FunctionalInterface
     public interface Listener {
@@ -33,6 +43,12 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
     /** Submissions and matching outbound packets. An intercepted packet counts once across all owners. */
     public record Counters(long submitted, long observed, long modified, long cancelled) { }
+
+    public record Pose(double x, double y, double z, float yaw) {
+        private Vector3d position() {
+            return new Vector3d(x, y, z);
+        }
+    }
 
     private enum State { NEW, RUNNING, CLOSED }
 
@@ -79,17 +95,87 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
     /** Submit an update for the viewer's current play connection, through the normal listener chain. */
     public void send(Player viewer, int displayEntityId, DisplayUpdate update) {
-        requireSupportedServer();
-        if (!viewer.isOnline()) {
-            throw new IllegalStateException("Display updates require an online viewer");
-        }
-        User user = players.getUser(viewer);
-        if (user == null || user.getEncoderState() != ConnectionState.PLAY
-                || user.getClientVersion() != ItemDisplayMetadata12111.CLIENT_VERSION) {
+        Connection connection = connection(viewer);
+        if (connection == null) {
             throw new IllegalStateException("Display updates require a connected Minecraft 1.21.11 viewer");
         }
-        user.sendPacket(new WrapperPlayServerEntityMetadata(displayEntityId, ItemDisplayMetadata12111.encode(update)));
-        submitted.incrementAndGet();
+        connection.update(displayEntityId, update);
+    }
+
+    public Connection connection(Player viewer) {
+        requireSupportedServer();
+        User user = currentUser(viewer);
+        if (user == null || user.getEncoderState() != ConnectionState.PLAY
+                || user.getClientVersion() != ItemDisplayMetadata12111.CLIENT_VERSION) {
+            return null;
+        }
+        return new Connection(user);
+    }
+
+    public int reserveEntityId(World world, IntPredicate viewerHasId) {
+        requireSupportedServer();
+        return reserveEntityId(() -> SpigotReflectionUtil.generateEntityId(world),
+                id -> viewerHasId.test(id) || SpigotReflectionUtil.getEntityById(world, id) != null);
+    }
+
+    static int reserveEntityId(IntSupplier nextId, IntPredicate occupied) {
+        for (int attempt = 0; attempt < 16; attempt++) {
+            int id = nextId.getAsInt();
+            if (!occupied.test(id)) {
+                return id;
+            }
+        }
+        throw new IllegalStateException("Could not reserve an unoccupied display entity ID");
+    }
+
+    private User currentUser(Player viewer) {
+        return viewer.isOnline() ? players.getUser(viewer) : null;
+    }
+
+    /** Submissions go to the captured connection even if the player's UUID is reused. */
+    public final class Connection {
+        private final User user;
+
+        private Connection(User user) {
+            this.user = user;
+        }
+
+        public boolean isCurrent(Player viewer) {
+            return currentUser(viewer) == user && user.getEncoderState() == ConnectionState.PLAY;
+        }
+
+        public void spawn(int id, Pose pose, DisplayUpdate update) {
+            var metadata = ItemDisplayMetadata12111.encode(update);
+            try {
+                user.sendPacket(new WrapperPlayServerSpawnEntity(id, Optional.of(UUID.randomUUID()),
+                        EntityTypes.ITEM_DISPLAY, pose.position(), 0, pose.yaw(), pose.yaw(), 0, Optional.empty()));
+                sendMetadata(new WrapperPlayServerEntityMetadata(id, metadata));
+            } catch (RuntimeException failure) {
+                try {
+                    destroy(id);
+                } catch (RuntimeException cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+                throw failure;
+            }
+        }
+
+        public void update(int id, DisplayUpdate update) {
+            sendMetadata(new WrapperPlayServerEntityMetadata(id, ItemDisplayMetadata12111.encode(update)));
+        }
+
+        private void sendMetadata(WrapperPlayServerEntityMetadata packet) {
+            user.sendPacket(packet);
+            submitted.incrementAndGet();
+        }
+
+        public void move(int id, Pose pose) {
+            user.sendPacket(new WrapperPlayServerEntityTeleport(id, pose.position(), pose.yaw(), 0, false));
+        }
+
+        public void destroy(int id) {
+            user.sendPacket(new WrapperPlayServerDestroyEntities(id));
+        }
     }
 
     public Counters counters() {

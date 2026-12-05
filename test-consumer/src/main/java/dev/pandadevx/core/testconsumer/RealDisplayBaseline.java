@@ -1,5 +1,6 @@
 package dev.pandadevx.core.testconsumer;
 
+import dev.pandadevx.core.api.VirtualDisplayService.Appearance;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,6 +20,8 @@ import org.joml.Vector3f;
 
 /** Owns the single real ItemDisplay used for the attachment comparison. */
 final class RealDisplayBaseline implements Listener {
+    private static final Material ITEM = Material.GOLDEN_AXE;
+    private static final float SCALE = 0.5f;
     private final Plugin owner;
     private Attachment attachment;
     private BukkitTask followTask;
@@ -34,10 +37,10 @@ final class RealDisplayBaseline implements Listener {
             entity.setGravity(false);
             entity.setBillboard(Billboard.FIXED);
             entity.setTeleportDuration(1);
-            entity.setItemStack(new ItemStack(Material.GOLDEN_AXE));
+            entity.setItemStack(new ItemStack(ITEM));
             entity.setItemDisplayTransform(ItemDisplayTransform.NONE);
             entity.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                    new Vector3f(0.5f), new Quaternionf()));
+                    new Vector3f(SCALE), new Quaternionf()));
             entity.addScoreboardTag("pandacore_s31");
         });
         if (!display.isValid()) {
@@ -100,6 +103,10 @@ final class RealDisplayBaseline implements Listener {
         Anchor(double height, double behind) {
             this.height = height;
             this.behind = behind;
+        }
+
+        Appearance appearance() {
+            return new Appearance(ITEM, SCALE, height, behind);
         }
 
         private Location position(Player subject) {

@@ -30,6 +30,8 @@ class PandaCoreRuntimeTest {
         public Optional<ItemIdentity> read(ItemStack item) {
             throw new AssertionError("Lifecycle tests do not read item identity");
         }
+    }, owner -> {
+        throw new AssertionError("Lifecycle tests do not open display scopes");
     });
     private final List<String> released = new ArrayList<>();
     private final AtomicReference<PandaCore> provider = new AtomicReference<>();

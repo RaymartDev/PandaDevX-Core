@@ -1,6 +1,8 @@
 package dev.pandadevx.core.testconsumer;
 
 import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.api.VirtualDisplayService.Display;
+import dev.pandadevx.core.api.VirtualDisplayService.Scope;
 import dev.pandadevx.core.testconsumer.RealDisplayBaseline.Anchor;
 import java.util.Arrays;
 import java.util.Map;
@@ -17,6 +19,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class PandaCoreTestConsumer extends JavaPlugin {
     private PandaCore core;
     private RealDisplayBaseline displays;
+    private Scope virtualScope;
+    private Display virtualDisplay;
 
     @Override
     public void onEnable() {
@@ -39,12 +43,16 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
             return;
         }
         displays = new RealDisplayBaseline(this);
+        virtualScope = core.virtualDisplays().openScope(this);
         plugins.registerEvents(displays, this);
         getLogger().info("Acquired the PandaCore service from its sole provider");
     }
 
     @Override
     public void onDisable() {
+        if (virtualScope != null) {
+            virtualScope.close();
+        }
         if (displays != null) {
             displays.remove();
         }
@@ -63,6 +71,9 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
         switch (args[0]) {
             case "display" -> {
                 return displayCommand(sender, args);
+            }
+            case "virtual" -> {
+                return virtualCommand(sender, args);
             }
             case "text" -> {
                 if (sender instanceof Player player) {
@@ -88,6 +99,57 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
                 return true;
             }
         }
+    }
+
+    private boolean virtualCommand(CommandSender sender, String[] args) {
+        if (args.length == 2 && args[1].equals("remove")) {
+            sender.sendMessage(removeVirtualDisplay() ? "Removed the virtual ItemDisplay" : "No active virtual ItemDisplay");
+            return true;
+        }
+        if (args.length == 3 && (args[1].equals("show") || args[1].equals("hide"))) {
+            if (virtualDisplay == null) {
+                sender.sendMessage("No active virtual ItemDisplay");
+                return true;
+            }
+            Player viewer = onlinePlayer(sender, args[2]);
+            if (viewer != null) {
+                boolean eligible = args[1].equals("show");
+                virtualDisplay.setVisible(viewer.getUniqueId(), eligible);
+                sender.sendMessage("Virtual ItemDisplay eligibility for " + viewer.getName() + ": " + eligible);
+            }
+            return true;
+        }
+        if (args.length != 4 || !(args[1].equals("back") || args[1].equals("head"))) {
+            return false;
+        }
+        Player subject = onlinePlayer(sender, args[2]);
+        Player viewer = onlinePlayer(sender, args[3]);
+        if (subject != null && viewer != null) {
+            Anchor anchor = args[1].equals("back") ? Anchor.BACK : Anchor.HEAD;
+            removeVirtualDisplay();
+            virtualDisplay = virtualScope.create(subject.getUniqueId(), anchor.appearance());
+            virtualDisplay.setVisible(viewer.getUniqueId(), true);
+            sender.sendMessage("Created the virtual ItemDisplay for " + subject.getName() + " with viewer " + viewer.getName());
+        }
+        return true;
+    }
+
+    private boolean removeVirtualDisplay() {
+        if (virtualDisplay == null) {
+            return false;
+        }
+        virtualDisplay.close();
+        virtualDisplay = null;
+        return true;
+    }
+
+    private Player onlinePlayer(CommandSender sender, String name) {
+        Player player = getServer().getPlayerExact(name);
+        if (player == null || player.isDead()) {
+            sender.sendMessage("No live player online named " + name);
+            return null;
+        }
+        return player;
     }
 
     private boolean displayCommand(CommandSender sender, String[] args) {
@@ -123,10 +185,11 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
     }
 
     private boolean showDisplay(CommandSender sender, String subjectName, Anchor anchor) {
-        Player subject = getServer().getPlayerExact(subjectName);
-        if (subject == null || subject.isDead()) {
-            sender.sendMessage("No live player online named " + subjectName);
-        } else if (displays.show(subject, anchor)) {
+        Player subject = onlinePlayer(sender, subjectName);
+        if (subject == null) {
+            return true;
+        }
+        if (displays.show(subject, anchor)) {
             sender.sendMessage("Created the reference ItemDisplay for " + subject.getName());
         } else {
             sender.sendMessage("Could not spawn the reference ItemDisplay for " + subject.getName());

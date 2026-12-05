@@ -9,4 +9,5 @@ dependencies {
     compileOnly(libs.spigot.api)
     compileOnly(libs.packetevents.spigot)
     testImplementation(libs.spigot.api)
+    testRuntimeOnly(libs.packetevents.spigot)
 }
