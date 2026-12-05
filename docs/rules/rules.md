@@ -1,0 +1,64 @@
+# Development rules
+
+Use these rules when implementing or reviewing PandaCore changes. The [architecture](../architecture/architecture.md) defines the module dependencies and the [MVP](../mvp/MVP.md) defines the acceptance criteria.
+
+## Development approach
+
+1. Identify the observable outcome. Trace the entry point and its callers, then choose a check that would fail if the behavior were missing. For a bug, reproduce it when practical.
+2. Find the module that owns the behavior. Read nearby code and tests, reuse existing contracts, and check any unfamiliar platform method against the pinned API version.
+3. Make the smallest end-to-end change that meets the acceptance criteria. Use plain Java and pass dependencies through constructors. Introduce a new abstraction when a concrete caller or platform boundary needs it.
+4. Exercise the change through its normal entry point. Preserve behavior that existing callers rely on. If the change acquires resources or writes state, check what happens when it fails partway or runs again.
+
+## Reuse and helper classes
+
+- When two callers implement the same rule and a fix would need to reach both, give that rule one implementation. Search for an existing method first. Extract a private method for repetition within one class. For repetition across classes, put the operation on its natural owner or extract a focused helper class.
+- Name helpers for the job they do. For example, an `ItemIdentityCodec` can own the keys and encoding used to read and write item identity. Item builders and item readers should both use it. Keep unrelated operations out of catch-all `Utils` classes.
+- Keep a helper in its owning module. Move it to `core-common` when multiple modules need the same pure Java behavior. A helper that touches Bukkit item metadata belongs with the Bukkit-facing implementation. Pass dependencies explicitly and keep mutable state with its owner.
+- Before combining similar code, compare each caller's inputs, failure behavior and lifecycle. Keep independently changing rules separate even when their current implementations look alike.
+
+## Identity and lookup
+
+| Subject | Rule |
+| --- | --- |
+| Players | Use the server-provided `Player#getUniqueId()` for player-owned records, session maps and persisted player references. Carry a typed `UUID` through Java. When a command accepts a name, resolve it at the command boundary and handle a failed lookup explicitly. Use names and display names for presentation. |
+| Player sessions | Store the UUID for deferred work. Resolve the current player on the server thread when needed and handle disconnects. Before applying a delayed result, verify the original session is still active. A reconnect can create a new session for the same UUID. |
+| Item types and instances | Use a namespaced key for the registered type. Assign an instance UUID only when the feature tracks an individual item, and preserve it across serialization. Read identity from persistent metadata so an anvil rename leaves it intact. |
+| Inventory menus | Route events by the active inventory or its holder. A translated or duplicated title must still route to the correct session. |
+| Virtual entities | Keep the logical attachment handle separate from the temporary protocol entity ID. Scope packet lookups to the viewer's tracked state and clear them on despawn. |
+
+## Java imports and type names
+
+- In production and test Java, use explicit, single-type imports and refer to types by their simple names. For example, import `java.util.UUID` once and write `UUID ownerId` in the class.
+- Inline fully qualified class names (FQCNs) are prohibited in Java type references, including fields, signatures, annotations, constructor calls and static method calls. Use simple names directly for types in the same package or in `java.lang`. Remove unused imports and expand wildcard imports.
+- If two types share a simple name, first check whether the conversion between them belongs in an existing adapter or whether a project-owned type needs a clearer name. Keep the import rule intact when resolving the collision.
+- The rule applies to Java source. A loader field such as `main` in `plugin.yml` requires the fully qualified name of the plugin entry point.
+
+## PandaCore implementation
+
+- Put consumer-facing contracts in `core-api`, platform differences in `core-platform`, and service composition at the plugin entry point. Keep PacketEvents types behind the internal adapter.
+- Use common Bukkit APIs for shared behavior and isolate Paper-only calls. Keep Bukkit and PacketEvents provided by the server at runtime.
+- Access Bukkit world and inventory state on the appropriate server thread. Move SQL, filesystem I/O and pack compilation to bounded workers. Check ownership before applying asynchronous results to a session.
+- Give tasks, listeners and sessions an owner. Release acquired resources on partial startup failure and during shutdown.
+- Keep product-specific gameplay in consumer plugins. Tie new public contracts to a concrete consumer need.
+
+## State and failures
+
+- Validate command arguments, configuration and serialized data where they enter the system. For malformed input, identify the offending field or key. For asynchronous failures, complete the operation with an error the caller can act on.
+- Keep shared definitions immutable. Return a defensive copy when exposing mutable state, such as an `ItemStack` template. Capture only the values a worker needs before it leaves the server thread.
+- Give persisted formats a schema version. When changing a format, exercise the reader or migration with data written by the previous version. Group related database writes in one transaction so a failure rolls them back together.
+
+## Performance
+
+- Review the cost of every implementation at its expected workload. Choose algorithms and data structures for how often the code runs and how much data it touches. Preserve correctness, thread safety and readability as you optimize.
+- Keep tick, packet and event handlers proportional to the affected state. For example, when one attachment changes, update only its tracked viewers. Use lifecycle events for tracking, skip unchanged metadata and bound recurring work per tick. Avoid global player scans and per-entity repeating tasks.
+- Look for repeated computation, temporary allocations and I/O in frequently executed paths. Cache a result when reuse justifies the memory cost. Define what invalidates it and when entries are released.
+- When tuning a bottleneck, compare the same representative workload before and after the change. Measure the cost you intend to reduce, such as milliseconds per tick, allocations or packet deliveries. Report the workload, result and any material tradeoff alongside the functional checks.
+
+## Verification
+
+- Use the repository's Gradle wrapper once Sprint 1 supplies it. Run the smallest relevant check during development, then the full build before closing a build milestone. The [README](../../README.md) lists the build commands.
+- Cover changes to pure logic with focused JUnit 5 tests where they catch a regression. Use a real server for plugin loading and lifecycle behavior, and a vanilla client for rendering, resource packs and inventory interactions.
+- Record exact versions and observed results when claiming compatibility. For an unavailable check, record the missing prerequisite and the command or procedure needed to resume.
+- Keep each change focused. Review the changed files for accidental edits, local server artifacts, credentials and generated output before handing off.
+- Review changed Java files for inline FQCNs and wildcard imports, including in tests. A successful compilation alone cannot catch these style violations.
+- Choose regression cases that distinguish the intended behavior. For player identity, exercise the same UUID with a changed display name and two different UUIDs with the same display name. For an extracted helper, check each affected caller, especially where callers handle missing or invalid data differently.

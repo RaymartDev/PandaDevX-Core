@@ -1,0 +1,19 @@
+# Implementation decisions
+
+Use this log when a choice will affect later work, such as the supported version matrix or the dependency packaging strategy. The initial design decisions and their rationale already live in the [architecture](../architecture/architecture.md).
+
+For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
+
+## 2026-12-05 — Target Minecraft 1.21.11 for the first local alpha
+
+**Status — selected for Sprint 1.** Compatibility testing on both servers is pending. This target uses the Java 21 toolchain already available for local development and provides the real ItemDisplay needed for the later rendering baseline. Revisit the target when a consumer needs a newer Minecraft release or before deploying beyond the local alpha. [Paper Java requirements](https://docs.papermc.io/paper/getting-started/) · [1.21.11 ItemDisplay Javadoc](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/ItemDisplay.html)
+
+| Component | Selection and evidence |
+| --- | --- |
+| Java and Gradle | JDK 21 for compilation and both servers. Local Java and javac reported 21.0.8. Pin the wrapper to Gradle 9.5.1. [Release](https://docs.gradle.org/9.5.1/release-notes.html) · [Java compatibility](https://docs.gradle.org/current/userguide/compatibility.html) |
+| Paper | Minecraft 1.21.11, stable build 132. The published filename is `paper-1.21.11-132.jar`. [Build metadata and SHA-256](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/132) |
+| Spigot | BuildTools revision `1.21.11`. The version manifest identifies Jenkins build 4598 and Spigot commit `56165cab196da9518bcb05be7183420eaf261410`. Record the actual server version from the smoke run. [Version manifest](https://hub.spigotmc.org/versions/1.21.11.json) · [Spigot release instructions](https://www.spigotmc.org/threads/spigot-bungeecord-1-21-11.715386/) |
+| Shared compile API | Use `org.spigotmc:spigot-api` as `compileOnly`. The `1.21.11-R0.1-SNAPSHOT` repository lists JAR build `1.21.11-R0.1-20251231.154832-9`. Pin this timestamped snapshot during bootstrap. [Artifact metadata](https://hub.spigotmc.org/nexus/repository/snapshots/org/spigotmc/spigot-api/1.21.11-R0.1-SNAPSHOT/maven-metadata.xml) |
+| PacketEvents | Use `com.github.retrooper:packetevents-spigot:2.14.0` as `compileOnly` where referenced. Install `packetevents-spigot-2.14.0.jar` on both servers. Its packaged `plugin.yml` reports `name: packetevents` and `version: 2.14.0`. [Development setup](https://docs.packetevents.com/introduction/development-setup/) · [Published Spigot/Paper artifact](https://modrinth.com/plugin/packetevents/version/m78nFxYg) |
+
+Use a Bukkit `JavaPlugin` entry point and standard `plugin.yml` with `api-version: '1.21.11'` and `depend: [packetevents]`. The loader checks the hard dependency before PandaCore enables. Keep Sprint 1 limited to a clean enable and disable. Packet listener registration and virtual displays belong to M2. [Lifecycle Javadoc](https://jd.papermc.io/paper/1.21.11/org/bukkit/plugin/java/JavaPlugin.html) · [Descriptor reference](https://docs.papermc.io/paper/dev/plugin-yml/)

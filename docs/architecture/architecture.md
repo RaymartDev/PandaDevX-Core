@@ -1,0 +1,150 @@
+# PandaCore — Architecture
+
+Proposed for internal alpha v0.1.0. See the [MVP](../mvp/MVP.md) for scope and release gates.
+
+## 1. Principles
+
+Modular monolith; ports and adapters at platform, protocol and persistence boundaries. Plain Java and constructor injection. Prefer Bukkit for ordinary gameplay, PacketEvents for protocol-specific behavior, and client-side rendering where safe. Keep public contracts narrow and stable; introduce abstractions only when a real requirement warrants them.
+
+## 2. Modules and packaging
+
+```text
+panda-core/
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle/libs.versions.toml
+├── core-api/       # Public service contracts and DTOs
+├── core-common/    # Internal pure Java helpers
+├── core-platform/  # Bukkit implementation and Paper capability adapters
+├── core-runtime/   # Engines, orchestration and adapters
+├── core-plugin/    # JavaPlugin entry point and final packaging
+└── docs/
+```
+
+```mermaid
+graph TD
+    Consumer[Consumer plugin] -->|compileOnly| API[core-api]
+    Plugin[core-plugin] --> Runtime[core-runtime]
+    Plugin --> Platform[core-platform]
+    Runtime --> API
+    Runtime --> Common[core-common]
+    Runtime --> Platform
+    Platform --> API
+    Platform --> Common
+    Runtime --> PE[PacketEvents adapter]
+    Runtime --> DB[SQLite JDBC adapter]
+    Platform --> Bukkit[Bukkit / Paper]
+```
+
+`core-plugin` is the composition root. Package internal modules and appropriate private dependencies into one PandaCore JAR; keep Bukkit and PacketEvents provided at runtime. Publish the API separately, and never shade duplicate Core API classes into consumers. Relocate bundled private libraries where appropriate and test Spigot classloading. Engine packages remain in `core-runtime` until independent Gradle modules are justified.
+
+## 3. Package responsibilities
+
+Base namespace: `dev.pandadevx.core` (proposed).
+
+| Package | Responsibilities |
+|---|---|
+| `api` | Service facade, public interfaces, immutable definitions, handles and events |
+| `runtime` | Service composition, lifecycle, owner registry |
+| `platform` | Platform detection, scheduler, inventory/text adapters, capability checks |
+| `packet` | PacketEvents adapter, metadata codecs, listener management, counters |
+| `entity` | Virtual display renderer, viewer tracker, ID allocator, passenger coordinator, transforms |
+| `asset` | Registry, glyph allocator, pack compiler, validation, delivery status |
+| `item` | Item registry, builder, model binding, PDC and serialization |
+| `gui` | Layout, session manager, slot policy, glyph rendering and event routing |
+| `storage` | SQLite connection lifecycle, transaction executor, migrations and codecs |
+| `integration` | Optional provider contracts and discovery |
+| `diagnostics` | Health, counters, resource ownership and timing snapshots |
+
+Dependencies should flow from orchestration to service contracts and adapters. Avoid cyclic engine dependencies. Diagnostics observes services without becoming a mandatory dependency of their business logic.
+
+## 4. Public API and lifecycle
+
+Illustrative Java contract; names are not frozen until implementation validation:
+
+```java
+public interface PandaCore {
+    ItemService items();
+    EntityService entities();
+    AssetService assets();
+    GuiService gui();
+    StorageService storage();
+    SchedulerService scheduler();
+    IntegrationService integrations();
+    DiagnosticsService diagnostics();
+}
+```
+
+Expose domain operations rather than generic packet objects; low-level packet wrappers remain internal unless a concrete public use case requires an independent contract. Consumers declare `depend: [PandaCore]`, compile against `core-api`, and retrieve `PandaCore` through Bukkit ServicesManager. Use explicit plugin ownership or registration handles for resources; do not rely on global mutable singletons.
+
+Startup: validate dependencies and configuration → detect capabilities → initialize scheduler/storage → initialize asset, item, GUI and entity services → register listeners → publish API. Asset registration occurs in an explicit startup window, with compilation after contributors register. Shutdown reverses dependencies: reject new operations, close sessions, remove virtual displays, unregister listeners/services, cancel tasks, drain bounded storage work and close resources. Roll back partially initialized services on failure. No server-wide `/reload` support promised.
+
+## 5. Packet and virtual entity design
+
+PacketEvents is the sole required packet library. ProtocolLib is not required; coexistence with it should be validated.
+
+```mermaid
+graph LR
+    Request[Attachment request] --> Manager[Attachment manager]
+    Manager --> Tracker[Viewer tracker]
+    Manager --> Pose[Pose resolver]
+    Tracker --> Renderer[Virtual ItemDisplay renderer]
+    Pose --> Renderer
+    Renderer --> Passenger[Passenger coordinator]
+    Passenger --> Adapter[PacketEvents adapter]
+    Adapter --> Client[Vanilla client]
+```
+
+Track logical attachment IDs separately from protocol entity IDs. Maintain per-viewer spawn state and safe ID allocation with collision handling. Observe tracking transitions, spawn only for eligible viewers, then send metadata and passenger information in correct order. Despawn on untracking or cleanup. Preserve existing passenger relationships when modifying packets; avoid sending stale merged passenger lists. Reconcile tracking on join, respawn, world change and teleport.
+
+Preferred experimental renderer: virtual ItemDisplay as a client-side passenger. Movement following may reduce positional packets, but body yaw, pose and other transitions require validation and possible updates. Use dirty flags, cached transforms and centralized bounded work. Keep real ItemDisplay as a reference/fallback backend; a virtual movement renderer can be introduced if passenger behavior is unsuitable. Do not promise first-person-only hiding without client validation; perspective is not generally reported to the server.
+
+## 6. Assets and custom items
+
+Asset definitions use namespaced identifiers, e.g. `example:model/traveler`. Registry validates paths, references, collisions and ownership. Persist glyph allocation mappings deterministically; avoid reallocating existing characters when contributors change. Version-specific pack compiler emits valid item model definitions, PNGs, font providers and spacing glyphs into a ZIP, computes SHA-1 and produces an immutable manifest. Validate paths against traversal and reject unsafe or conflicting entries.
+
+Pack delivery uses an externally hosted URL and matching hash for the compiled revision. Track client status by revision; fall back to vanilla items/GUI where feasible. Do not overwrite unrelated packs or global vanilla textures. External asset providers are future adapters.
+
+ItemService translates logical model IDs into version-appropriate Minecraft item model metadata. PDC stores namespaced type, optional UUID instance and schema version. Keep logical definitions separate from mutable ItemStacks; clone templates before returning. Serialization is versioned and tested across supported versions. PDC is identification, not proof of ownership or a security boundary.
+
+## 7. GUI engine
+
+Use vanilla chest menus and title font glyphs for decorative backgrounds. Align artwork to the actual slot grid, player inventory and hotbar. A GUI definition contains rows, theme, slot policies and button descriptors. Per-player sessions own mutable state, callbacks and lifecycle. Match sessions by inventory identity/holder rather than title. Route click and drag events through explicit policy; handle transfer variants and default-deny protected slots. Schedule inventory transitions on the correct thread where required by the event API. Provide readable vanilla fallback when custom assets are unavailable.
+
+Do not simulate player inventory unnecessarily, introduce arbitrary clickable coordinates, or globally restyle the E screen. Product-specific storage transactions and ownership remain with consuming plugins.
+
+## 8. Persistence and threading
+
+SQLite JDBC with controlled writes, explicit transactions, migrations and a bounded executor. Keep schema ownership with each consumer through namespaced migration identifiers. Define overload and shutdown behavior explicitly; rejected or failed operations must surface errors. Do not hold transactions while waiting on main-thread callbacks. Snapshot Bukkit data safely before async serialization; return immutable results and marshal Bukkit changes back to the server thread. Use versioned codecs; no ORM required.
+
+| Context | Allowed work |
+|---|---|
+| Server thread | Bukkit entity/inventory access, lifecycle state transitions, short nonblocking operations |
+| Packet callback | Protocol inspection, thread-safe snapshots and bounded counters; dispatch server mutations appropriately |
+| Worker executor | SQL, ZIP building, hashing, filesystem I/O and pure computation |
+
+Never block the server thread waiting for worker futures during gameplay. Use ownership tokens or generation checks to discard stale asynchronous completions after session closure or shutdown.
+
+## 9. Configuration and diagnostics
+
+Suggested configuration areas: `pack`, `rendering`, `storage`, `diagnostics`. Validate configuration at startup and fail with actionable messages. Track counts of active attachments, viewers, sessions, packet deliveries and queued database operations. Rate-limit debug logging; do not log packet payloads or sensitive data by default. Optional integrations register only when compatible providers are present; unavailable capabilities disable corresponding features rather than destabilizing Core.
+
+## 10. Build and compatibility strategy
+
+Use Gradle Kotlin DSL and pinned dependencies, JUnit 5 for pure logic and compatible mock tests where useful. Run CI builds and real server smoke checks. Select a modern Minecraft version, its required Java version, and compatible PacketEvents release before coding; pin and document exact versions after verification. Standard `plugin.yml` with the actual PacketEvents plugin name verified from its artifact. Use common Bukkit APIs and isolate Paper-only capabilities; verify both platforms, not merely compilation.
+
+Internal alpha outputs: one PandaCore plugin JAR and separate API JAR. Maintain semantic versioning, API compatibility notes and architectural decision records. Do not guarantee packet compatibility, resource pack compatibility or performance across untested releases.
+
+## 11. Architecture decisions
+
+| Decision | Rationale |
+|---|---|
+| Modular monolith | Simple deployment and clear internal boundaries |
+| PacketEvents external dependency | One shared protocol implementation, simpler updates |
+| Virtual display renderer with baseline | Minimize server entity overhead while measuring network/client tradeoffs |
+| Own asset registry | Consistent assets and no mandatory paid pack provider |
+| SQLite first | Simple local persistence without remote service requirements |
+| Separate public API | Prevent internal coupling and classloader duplication |
+| No speculative engines | Evolve contracts against actual consumer needs |
+
+The exact versions, virtual passenger feasibility, pack overlay behavior across client versions, and measured performance remain implementation validation items, not established guarantees.

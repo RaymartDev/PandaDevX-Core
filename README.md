@@ -1,0 +1,141 @@
+# PandaCore
+
+> The lightweight foundation for immersive Minecraft server experiences.
+
+PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
+
+**Status:** Planned internal alpha (`v0.1.0`). Features described below are intended MVP capabilities, not claims of completed implementation or verified compatibility.
+
+## Features
+
+| System | Purpose |
+| --- | --- |
+| Runtime | Service registration, lifecycle, configuration and managed scheduling |
+| Packet engine | PacketEvents-backed protocol operations and diagnostics |
+| Virtual entities | Client-side ItemDisplay rendering, viewer tracking and wearable attachments |
+| Asset engine | Namespaced models, textures, font glyphs and resource pack compilation |
+| Item engine | Custom item registry, model binding and persistent metadata |
+| GUI engine | Textured inventory menus, buttons, editable slots and vanilla fallback |
+| Storage | SQLite, asynchronous transactions, migrations and serialization |
+| Diagnostics | Service health, resource tracking and optional integration contracts |
+
+PandaCore is infrastructure only. Product-specific gameplay, storage ownership rules and commercial features belong in consumer plugins.
+
+## Engineering principles
+
+- Paper-first development with Spigot compatibility through platform adapters.
+- Prefer Bukkit APIs for ordinary gameplay and PacketEvents for protocol-specific features.
+- Prefer client-side rendering where practical; validate virtual passenger behavior against a real ItemDisplay baseline.
+- Event-driven processing, dirty-state tracking and explicit resource ownership.
+- No blocking database, network or pack compilation operations on the gameplay thread.
+- Modular monolith with narrow public contracts, plain Java and constructor injection.
+- Measure performance and compatibility before making release claims.
+
+## Technology stack
+
+| Technology | Role |
+| --- | --- |
+| Java | Implementation language |
+| Gradle Kotlin DSL | Multi-module build and dependency management |
+| Bukkit / Spigot and Paper | Server platform |
+| PacketEvents | Required external packet library; ProtocolLib is not required |
+| Adventure / MiniMessage | Text formatting |
+| SQLite / JDBC | Local persistence |
+| JUnit 5 | Automated testing |
+| spark | Development profiling |
+
+Sprint 1 targets Minecraft 1.21.11 on Java 21 with PacketEvents 2.14.0. Paper and Spigot smoke tests are pending. See the [selected builds and API versions](docs/brain/decisions.md).
+
+## Project structure
+
+The five Gradle modules follow these boundaries.
+
+```text
+PandaCore/
+├── README.md
+├── AGENTS.md          # Start here for coding sessions
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle/
+│   └── libs.versions.toml
+├── core-api/          # Public service contracts and DTOs
+├── core-common/       # Internal pure Java helpers
+├── core-platform/     # Bukkit and Paper platform adapters
+├── core-runtime/      # Engines and orchestration
+├── core-plugin/       # Plugin entry point and final packaging
+└── docs/
+    ├── architecture/  # Module boundaries and technical design
+    ├── brain/         # Session handoff and decisions
+    ├── mvp/           # Product requirements and sprint plans
+    └── rules/         # Development and verification rules
+```
+
+Base package: `dev.pandadevx.core`.
+
+## Getting started
+
+Install JDK 21 and run the following commands from the project root. The wrapper downloads Gradle 9.5.1 on first use. On Windows, list the modules and build them with:
+
+```powershell
+.\gradlew.bat projects
+.\gradlew.bat clean build
+```
+
+On Linux or macOS:
+
+```bash
+sh ./gradlew clean build
+```
+
+The build produces two artifacts.
+
+| Build output | Use |
+| --- | --- |
+| `core-plugin/build/libs/PandaCore-0.1.0.jar` | Install this plugin on the test server. It contains the bootstrap entry point and declares PacketEvents as a required dependency. |
+| `core-api/build/libs/panda-core-api-0.1.0.jar` | Compile-only artifact for consumers. The bootstrap API JAR contains only its manifest. Public service contracts are scheduled for M1. |
+
+Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
+
+```text
+plugins/
+├── packetevents-spigot-2.14.0.jar
+└── PandaCore-0.1.0.jar
+```
+
+Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.
+
+## Developer API
+
+Consumer plugins should compile against `core-api`, declare PandaCore as a runtime dependency in `plugin.yml`, and retrieve the registered API through Bukkit's service registry. Do not shade the Core API into consumer plugins or depend on internal engine classes.
+
+The planned API exposes services for items, entities, assets, GUI, storage and scheduling. Contracts remain provisional during the internal alpha.
+
+## Development roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| M0 | Bootstrap, version matrix, Gradle and CI |
+| M1 | Runtime, public API and shared helpers |
+| M2 | Packet engine, virtual entities and attachments |
+| M3 | Resource packs, assets and custom items |
+| M4 | Textured GUI engine |
+| M5 | Storage, integrations contract and diagnostics |
+| M6 | Validation, benchmarks and internal alpha release |
+
+Each milestone must build and pass its tests before proceeding. Real server and vanilla-client validation are required for packet rendering, resource packs and GUI behavior.
+
+## Documentation
+
+- Start a coding session with the [agent guide](AGENTS.md) and [current handoff](docs/brain/handoff.md).
+- Find the next bootstrap task and its acceptance checks in [Sprint 1](docs/mvp/sprint1.md).
+- Check product scope and release gates in the [MVP](docs/mvp/MVP.md).
+- Look up module boundaries, lifecycle and threading in the [architecture](docs/architecture/architecture.md).
+- Follow the [development rules](docs/rules/rules.md) and consult the [decision log](docs/brain/decisions.md) for choices made during implementation.
+
+## License and distribution
+
+Licensing, public repository availability and API publication are to be decided before public release. No license is granted by this README.
+
+---
+
+**PandaDevX** — Mod-like experiences. Vanilla clients. Lightweight servers.

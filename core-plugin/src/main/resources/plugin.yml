@@ -1,0 +1,5 @@
+name: PandaCore
+version: '${version}'
+main: dev.pandadevx.core.plugin.PandaCorePlugin
+api-version: '1.21.11'
+depend: [packetevents]
