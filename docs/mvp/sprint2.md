@@ -1,10 +1,10 @@
 # Sprint 2 — Build the M1 runtime
 
-Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. Sprint 1 verified the loader and packaging for the internal `0.1.0` build. The plugin entry point is empty and the API JAR is reserved for M1. Begin with S2.1. [Sprint 1 results](sprint1.md) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
+Deliver a Bukkit service that a dependent plugin can discover, use to schedule work, and release safely. The `0.2.1` build publishes the facade and rolls back partial startup. S2.2 is next. [S2.1 verification](../brain/handoff.md#s21-service-checks) · [MVP requirements](MVP.md#3-functional-requirements) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)
 
 ## Implementation order
 
-- [ ] **S2.1 — Publish the service through Bukkit.** Requires M0. Put the facade in `core-api`, lifecycle orchestration in `core-runtime`, and wiring in `core-plugin`. Check the enabled PacketEvents dependency against the supported version before acquiring resources. Publish the facade through Bukkit ServicesManager after successful initialization. Use a small dependent plugin throughout the sprint as the consumer.
+- [x] **S2.1 — Publish the service through Bukkit.** Requires M0. Put the facade in `core-api`, lifecycle orchestration in `core-runtime`, and wiring in `core-plugin`. Check the enabled PacketEvents dependency against the supported version before acquiring resources. Publish the facade through Bukkit ServicesManager after successful initialization. Use a small dependent plugin throughout the sprint as the consumer.
   **Acceptance.** Compile the consumer against the API JAR and provided Bukkit API. Declare `depend: [PandaCore]` and retrieve the provider on enable. Test the unsupported dependency path and verify the error identifies the detected and supported versions. Inject a failure after acquisition and verify reverse-order cleanup, no published provider, and harmless repeated cleanup. Include a stage that acquires a resource and then fails before finishing.
 
 - [ ] **S2.2 — Validate runtime configuration and report startup failures.** Requires S2.1. Load typed YAML settings for the runtime, including bounded worker capacity. Validate before starting workers or publishing services. Give startup and shutdown messages a consistent plugin logger.
