@@ -14,11 +14,11 @@ class AttachmentFrameTest {
     private static final double HEAD_BEHIND = 0.0;
 
     @Test
-    void standingBackAnchorUsesBodyYawAndOffsetBelowMountPoint() {
-        Location feet = new Location(null, 10.0, 64.0, 20.0, 90.0f, 15.0f);
+    void standingBackAnchorUsesSyncedLookYawAndOffsetBelowMountPoint() {
+        Location feet = new Location(null, 10.0, 64.0, 20.0, 0.0f, 15.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.STANDING, 0.0f, 1.8, BACK_HEIGHT, BACK_BEHIND);
+                feet, Pose.STANDING, 1.8, BACK_HEIGHT, BACK_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(65.8, frame.position().y(), 1e-4);
@@ -34,7 +34,7 @@ class AttachmentFrameTest {
         Location feet = new Location(null, 0.0, 64.0, 0.0, 0.0f, 0.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.STANDING, 0.0f, 1.8, HEAD_HEIGHT, HEAD_BEHIND);
+                feet, Pose.STANDING, 1.8, HEAD_HEIGHT, HEAD_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(0.0f, transform.x(), 1e-4f);
@@ -47,7 +47,7 @@ class AttachmentFrameTest {
         Location feet = new Location(null, 0.0, 64.0, 0.0, 0.0f, 0.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.SNEAKING, 0.0f, 1.5, BACK_HEIGHT, BACK_BEHIND);
+                feet, Pose.SNEAKING, 1.5, BACK_HEIGHT, BACK_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(20.0f, transform.pitch(), 1e-4f);
@@ -55,11 +55,11 @@ class AttachmentFrameTest {
     }
 
     @Test
-    void glidingAlignsWithLookYawAndClampedPitchInsteadOfLaggedBodyYaw() {
+    void glidingAlignsWithLookYawAndClampedPitch() {
         Location feet = new Location(null, 0.0, 100.0, 0.0, 0.0f, 0.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.FALL_FLYING, 90.0f, 0.6, BACK_HEIGHT, BACK_BEHIND);
+                feet, Pose.FALL_FLYING, 0.6, BACK_HEIGHT, BACK_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(0.0f, transform.yaw(), 1e-4f);
@@ -74,7 +74,7 @@ class AttachmentFrameTest {
         Location feet = new Location(null, 0.0, 100.0, 0.0, -90.0f, 90.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.FALL_FLYING, 45.0f, 0.6, BACK_HEIGHT, BACK_BEHIND);
+                feet, Pose.FALL_FLYING, 0.6, BACK_HEIGHT, BACK_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(-90.0f, transform.yaw(), 1e-4f);
@@ -86,7 +86,7 @@ class AttachmentFrameTest {
         Location feet = new Location(null, 0.0, 60.0, 0.0, 90.0f, 80.0f);
 
         AttachmentFrame frame = AttachmentFrame.passenger(
-                feet, Pose.SWIMMING, 0.0f, 0.6, BACK_HEIGHT, BACK_BEHIND);
+                feet, Pose.SWIMMING, 0.6, BACK_HEIGHT, BACK_BEHIND);
         DisplayTransform transform = frame.transform();
 
         assertEquals(90.0f, transform.yaw(), 1e-4f);

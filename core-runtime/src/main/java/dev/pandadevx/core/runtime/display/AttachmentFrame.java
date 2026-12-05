@@ -21,13 +21,13 @@ record AttachmentFrame(Position position, DisplayTransform transform) {
     }
 
     static AttachmentFrame attachment(Player subject, Appearance appearance, PlayerAttachmentGeometry geometry) {
-        return passenger(subject.getLocation(), subject.getPose(), geometry.bodyYaw(subject),
+        return passenger(subject.getLocation(), subject.getPose(),
                 geometry.passengerHeight(subject), appearance.height(), appearance.behind());
     }
 
-    static AttachmentFrame passenger(Location feet, Pose pose, float bodyYaw,
-                                     double mountHeight, double anchorHeight, double behind) {
-        float yaw = Location.normalizeYaw(bodyYaw);
+    static AttachmentFrame passenger(Location feet, Pose pose, double mountHeight,
+                                     double anchorHeight, double behind) {
+        float yaw = Location.normalizeYaw(feet.getYaw());
         double pivot = STANDING_PIVOT;
         float tilt = 0.0f;
         switch (pose) {
@@ -36,12 +36,10 @@ record AttachmentFrame(Position position, DisplayTransform transform) {
                 tilt = 20.0f;
             }
             case SWIMMING, SPIN_ATTACK -> {
-                yaw = Location.normalizeYaw(feet.getYaw());
                 pivot = 0.3;
                 tilt = 90.0f + clamp(feet.getPitch(), -MAX_SWIM_PITCH, MAX_SWIM_PITCH);
             }
             case FALL_FLYING -> {
-                yaw = Location.normalizeYaw(feet.getYaw());
                 pivot = 0.3;
                 tilt = 90.0f + clamp(feet.getPitch(), -MAX_GLIDE_PITCH, MAX_GLIDE_PITCH);
             }
