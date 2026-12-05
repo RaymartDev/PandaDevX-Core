@@ -7,4 +7,6 @@ public interface PandaCore {
     TextService text();
 
     ItemIdentityStore itemIdentity();
+
+    VirtualDisplayService virtualDisplays();
 }

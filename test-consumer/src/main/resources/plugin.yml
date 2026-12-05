@@ -5,12 +5,15 @@ api-version: '1.21.11'
 depend: [PandaCore]
 commands:
   pandacoresmoke:
-    description: Exercise PandaCore scheduling, text, item identity or reference displays on a test server
+    description: Exercise PandaCore scheduling, text, item identity or displays on a test server
     usage: |-
       /pandacoresmoke <owners|consumer-disable|core-disable|text|identity>
       /pandacoresmoke display <back|head> <player>
       /pandacoresmoke display count <world>
       /pandacoresmoke display <remove|disable>
+      /pandacoresmoke virtual <back|head> <subject> <viewer>
+      /pandacoresmoke virtual <show|hide> <viewer>
+      /pandacoresmoke virtual remove
     permission: pandacoretestconsumer.smoke
 permissions:
   pandacoretestconsumer.smoke:
