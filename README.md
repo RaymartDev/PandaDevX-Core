@@ -44,7 +44,7 @@ PandaCore is infrastructure only. Product-specific gameplay, storage ownership r
 | JUnit 5 | Automated testing |
 | spark | Development profiling |
 
-M1 targets Minecraft 1.21.11 on Paper 132 and Spigot 4598, using Java 21 and PacketEvents 2.14.0. [Verification record](docs/brain/verification.md#s25-m1-runtime-candidate)
+M1 targets Minecraft 1.21.11 on Paper 132 and Spigot 4598, using Java 21 and PacketEvents 2.14.0.
 
 ## Project structure
 
@@ -53,7 +53,6 @@ The five Gradle modules follow these boundaries.
 ```text
 PandaCore/
 ├── README.md
-├── AGENTS.md          # Start here for coding sessions
 ├── settings.gradle.kts
 ├── build.gradle.kts
 ├── gradle/
@@ -63,11 +62,7 @@ PandaCore/
 ├── core-platform/     # Bukkit and Paper platform adapters
 ├── core-runtime/      # Engines and orchestration
 ├── core-plugin/       # Plugin entry point and final packaging
-└── docs/
-    ├── architecture/  # Module boundaries and technical design
-    ├── brain/         # Agent memory, scratchpad and verification
-    ├── mvp/           # Product requirements and sprint plans
-    └── rules/         # Development and verification rules
+└── test-consumer/     # Dependent plugin for server smoke checks
 ```
 
 Base package: `dev.pandadevx.core`.
@@ -122,7 +117,7 @@ Declare `depend: [PandaCore]` in the consumer's `plugin.yml`. Import `dev.pandad
 
 Call `core.scheduler().openScope(this)` on the server thread to give tasks and listeners a lifetime tied to your plugin. Use `runLater` for a server-thread callback, `submit` for blocking I/O or pure computation with a server-thread completion, and `registerListener` with a dedicated Bukkit listener instance. A full worker queue rejects submissions immediately. Close a scope when its work ends. PandaCore also closes it when your plugin or PandaCore disables. [Scheduler contract](core-api/src/main/java/dev/pandadevx/core/api/TaskScope.java)
 
-Use `core.text().send(player, "<gold>Hello, <name></gold>", Map.of("name", player.getName()))` on the server thread. Pass user values through the placeholder map so MiniMessage renders them literally. Use `NamespacedKeys.parse("example:tools/wand")` for an item type and `core.itemIdentity()` to store and retrieve it with an optional instance UUID. [Text and item identity smoke check](docs/mvp/sprint2.md#text-and-item-identity-smoke-check)
+Use `core.text().send(player, "<gold>Hello, <name></gold>", Map.of("name", player.getName()))` on the server thread. Pass user values through the placeholder map so MiniMessage renders them literally. Use `NamespacedKeys.parse("example:tools/wand")` for an item type and `core.itemIdentity()` to store and retrieve it with an optional instance UUID.
 
 Planned services cover items, entities, assets, GUI and storage. Contracts remain provisional during the internal alpha.
 
@@ -139,14 +134,6 @@ Planned services cover items, entities, assets, GUI and storage. Contracts remai
 | M6 | Validation, benchmarks and internal alpha release |
 
 Each milestone must build and pass its tests before proceeding. Real server and vanilla-client validation are required for packet rendering, resource packs and GUI behavior.
-
-## Documentation
-
-- Start a coding session with the [agent guide](AGENTS.md) and [agent memory](docs/brain/README.md).
-- Find the next visual transport task in [Sprint 3](docs/mvp/sprint3.md). See the completed runtime and bootstrap checks in [Sprint 2](docs/mvp/sprint2.md) and [Sprint 1](docs/mvp/sprint1.md).
-- Check product scope and release gates in the [MVP](docs/mvp/MVP.md).
-- Look up module boundaries, lifecycle and threading in the [architecture](docs/architecture/architecture.md).
-- Follow the [development rules](docs/rules/rules.md) and consult the [decision log](docs/brain/decisions.md) for choices made during implementation.
 
 ## License and distribution
 

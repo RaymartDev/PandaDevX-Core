@@ -4,7 +4,7 @@
 
 - Publish the Bukkit service with validated runtime configuration, startup rollback, and owner-scoped scheduling and listeners.
 - Provide MiniMessage player messages and persistent item identity on Paper and Spigot.
-- Verify the combined runtime on Minecraft 1.21.11 with Java 21 and PacketEvents 2.14.0. [M1 acceptance results](docs/brain/verification.md#s25-m1-runtime-candidate)
+- Verified the combined runtime on Minecraft 1.21.11 with Paper 132 and Spigot 4598, using Java 21 and PacketEvents 2.14.0.
 
 ## 0.1.4 — Shared text and item identity
 
@@ -30,4 +30,4 @@
 
 - Established the five-module Java 21 build with Gradle 9.5.1 and GitHub Actions.
 - Packaged the Bukkit plugin entry point and a separate API JAR. Public API contracts are scheduled for Sprint 2.
-- Verified clean startup and shutdown on Minecraft 1.21.11 Paper build 132 and Spigot build 4598 with PacketEvents 2.14.0. Both loaders reported the missing dependency when PacketEvents was absent. [Smoke-test record](docs/brain/handoff.md#sprint-1-server-checks)
+- Verified clean startup and shutdown on Minecraft 1.21.11 Paper build 132 and Spigot build 4598 with PacketEvents 2.14.0. Both loaders reported the missing dependency when PacketEvents was absent.
