@@ -1,13 +1,13 @@
 # Current handoff
 
-Use this page to resume work. Replace stale entries when the state changes. Keep lasting rationale in the [decision log](decisions.md) and task completion in the [active sprint](../mvp/sprint1.md).
+Use this page to resume work. Replace stale entries when the state changes. Keep lasting rationale in the [decision log](decisions.md) and task completion in the [active sprint](../mvp/sprint2.md).
 
 | Field | Current state |
 | --- | --- |
 | Latest milestone | Sprint 1, M0 bootstrap, complete |
 | Build verified | S1.3 complete. The Java 21 clean build produced the [plugin and API JARs](../../README.md#getting-started). The plugin contains its entry point and descriptor. The API JAR is reserved for M1 contracts. |
 | CI verified | S1.4 complete. [Build PandaCore run #1](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47539677627) built commit `33db53e8839f28b3412233867837d14b9bf0f192` and uploaded both JARs. |
-| Next action | Plan M1 runtime work around the public API, service lifecycle and shared helpers in the [MVP](../mvp/MVP.md). |
+| Next action | Start S2.1 in the [Sprint 2 plan](../mvp/sprint2.md). Publish the first Bukkit service and verify lifecycle rollback with a dependent test plugin. |
 
 ## Sprint 1 server checks
 
