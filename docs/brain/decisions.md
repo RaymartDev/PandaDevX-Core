@@ -4,6 +4,10 @@ Use this log when a choice will affect later work, such as the supported version
 
 For each new decision, add a dated heading naming the choice. Record what was selected, why, the evidence behind it, and what would justify revisiting it. Link to the affected specification, sprint item or build file. If a later decision replaces it, link the two entries so a future contributor can trace the change.
 
+## 2026-12-06 — Exercise Bukkit scheduler behavior with MockBukkit
+
+Use MockBukkit 4.110.0, its matching Paper 1.21.11 API build, and JUnit 6 in the `core-platform` test suite. The tests advance scheduler ticks directly and assert observable behavior such as listener delivery, scope closure and queue capacity. The existing Gradle build runs the suite on every PR. Use the Paper and Spigot smoke checks for plugin loading and actual server disable ordering, and profile representative workloads on a running server for performance measurements. [Platform test dependencies](../../core-platform/build.gradle.kts) · [Smoke commands](../mvp/sprint2.md#scheduler-smoke-check)
+
 ## 2026-12-06 — Tie scheduler work to closeable plugin scopes
 
 Each handle owns its registered listeners, delayed callbacks and outstanding worker jobs. A plugin can close one handle while its other scopes stay active. The Bukkit adapter closes every scope belonging to a disabling plugin and serializes scope closure with the posting of worker completions. Pending work is cancelled and running work receives interruption, so shutdown can finish without waiting for a worker. The configured capacity counts queued jobs behind one worker. Start with one worker to bound concurrent background activity and revisit that count when representative workloads show sustained saturation. [Scheduler contract](../../core-api/src/main/java/dev/pandadevx/core/api/TaskScope.java) · [Runtime design](../architecture/architecture.md#4-public-api-and-lifecycle)

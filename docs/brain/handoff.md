@@ -4,10 +4,14 @@ Use this page to resume work. Replace stale entries when the state changes. Keep
 
 | Field | Current state |
 | --- | --- |
-| Sprint status | M0 complete. S2.2 merged into `develop` at `a666a4e`. S2.3 passed its acceptance checks at `0.1.3`. |
-| Build verified | Java 21.0.8, Gradle 9.5.1. The offline clean build passed 10 YAML loader cases and 3 lifecycle tests. The API, plugin and test consumer JARs passed packaging checks. [Build commands and artifacts](../../README.md#getting-started) |
-| CI | See the S2.3 feature pull request for hosted checks. Its local and server verification is recorded below. |
-| Next action | Review and merge S2.3, then start S2.4 for text and metadata helpers. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+| Sprint status | M0 complete. S2.3 passed its acceptance checks at `0.1.3` and merged into `develop` at `7369d5b`. |
+| Build verified | Java 21.0.8, Gradle 9.5.1. The offline clean build passed 5 MockBukkit scheduler tests, 10 YAML loader cases and 3 runtime lifecycle tests. [Build commands and artifacts](../../README.md#getting-started) |
+| CI | The [S2.3 pull request](https://github.com/RaymartDev/PandaDevX-Core/pull/5) passed its hosted checks. The existing build job also runs the MockBukkit suite on branches that include it. |
+| Next action | Start S2.4 for text and metadata helpers. [Sprint 2 acceptance checks](../mvp/sprint2.md) |
+
+## MockBukkit scheduler regression tests
+
+Run `.\gradlew.bat :core-platform:test` on Windows or `sh ./gradlew :core-platform:test` on macOS or Linux. The suite verifies exact tick delivery, isolation between scopes of the same plugin, stale scopes after consumer disable and re-enable, scheduler shutdown, and reuse of a cancelled job's queue slot while a worker is busy. [Scheduler tests](../../core-platform/src/test/java/dev/pandadevx/core/platform/BukkitSchedulerServiceTest.java)
 
 ## S2.3 scheduler checks
 
