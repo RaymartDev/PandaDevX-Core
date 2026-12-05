@@ -10,6 +10,11 @@ public interface VirtualDisplayService {
     /** The scope closes automatically when its owner is disabled. */
     Scope openScope(Plugin owner);
 
+    /** Transport used by a pose-aware attachment. */
+    enum AttachmentRenderer {
+        MOVEMENT, PASSENGER
+    }
+
     /** A fixed billboard with a uniform scale and offsets from the subject's feet in blocks. */
     record Appearance(Material item, float scale, double height, double behind) {
         @SuppressWarnings("deprecation") // Shared by the pinned Paper and Spigot Material APIs.
@@ -30,6 +35,9 @@ public interface VirtualDisplayService {
     interface Scope extends AutoCloseable {
         /** Create a logical display with no eligible viewers. */
         Display create(UUID subjectId, Appearance appearance);
+
+        /** Create a pose-aware attachment with no eligible viewers. */
+        Display createAttachment(UUID subjectId, Appearance appearance, AttachmentRenderer renderer);
 
         @Override
         void close();

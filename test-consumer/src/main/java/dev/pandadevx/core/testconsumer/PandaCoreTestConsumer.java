@@ -1,6 +1,7 @@
 package dev.pandadevx.core.testconsumer;
 
 import dev.pandadevx.core.api.PandaCore;
+import dev.pandadevx.core.api.VirtualDisplayService.AttachmentRenderer;
 import dev.pandadevx.core.api.VirtualDisplayService.Display;
 import dev.pandadevx.core.api.VirtualDisplayService.Scope;
 import dev.pandadevx.core.testconsumer.RealDisplayBaseline.Anchor;
@@ -119,15 +120,27 @@ public final class PandaCoreTestConsumer extends JavaPlugin {
             }
             return true;
         }
-        if (args.length != 4 || !(args[1].equals("back") || args[1].equals("head"))) {
+        if (args.length < 4 || args.length > 5 || !(args[1].equals("back") || args[1].equals("head"))) {
             return false;
+        }
+        AttachmentRenderer renderer = null;
+        if (args.length == 5) {
+            renderer = switch (args[4]) {
+                case "movement" -> AttachmentRenderer.MOVEMENT;
+                case "passenger" -> AttachmentRenderer.PASSENGER;
+                default -> null;
+            };
+            if (renderer == null) {
+                return false;
+            }
         }
         Player subject = onlinePlayer(sender, args[2]);
         Player viewer = onlinePlayer(sender, args[3]);
         if (subject != null && viewer != null) {
             Anchor anchor = args[1].equals("back") ? Anchor.BACK : Anchor.HEAD;
             removeVirtualDisplay();
-            virtualDisplay = virtualScope.create(subject.getUniqueId(), anchor.appearance());
+            virtualDisplay = renderer == null ? virtualScope.create(subject.getUniqueId(), anchor.appearance())
+                    : virtualScope.createAttachment(subject.getUniqueId(), anchor.appearance(), renderer);
             virtualDisplay.setVisible(viewer.getUniqueId(), true);
             sender.sendMessage("Created the virtual ItemDisplay for " + subject.getName() + " with viewer " + viewer.getName());
         }
