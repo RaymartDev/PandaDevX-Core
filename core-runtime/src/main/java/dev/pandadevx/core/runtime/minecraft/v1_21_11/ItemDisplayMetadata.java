@@ -19,7 +19,8 @@ import org.joml.Quaternionf;
 
 /** ItemDisplay metadata layout for Minecraft Java 1.21.11. */
 public final class ItemDisplayMetadata implements DisplayMetadataCodec {
-    private static final int TELEPORT_DURATION = 10;
+    private static final int INTERPOLATION_DELAY = 8;
+    private static final int INTERPOLATION_DURATION = 9;
     private static final int TRANSLATION = 11;
     private static final int SCALE = 12;
     private static final int LEFT_ROTATION = 13;
@@ -32,12 +33,13 @@ public final class ItemDisplayMetadata implements DisplayMetadataCodec {
     }
 
     @Override
-    public List<EntityData<?>> encode(DisplayUpdate update, DisplayTransform transform, boolean interpolateMovement) {
-        List<EntityData<?>> metadata = new ArrayList<>(5);
-        if (interpolateMovement) {
-            metadata.add(new EntityData<>(TELEPORT_DURATION, EntityDataTypes.INT, 1));
-        }
+    public List<EntityData<?>> encode(DisplayUpdate update, DisplayTransform transform, boolean interpolateTransform) {
+        List<EntityData<?>> metadata = new ArrayList<>(6);
         if (transform != null) {
+            if (interpolateTransform) {
+                metadata.add(new EntityData<>(INTERPOLATION_DELAY, EntityDataTypes.INT, 0));
+                metadata.add(new EntityData<>(INTERPOLATION_DURATION, EntityDataTypes.INT, 1));
+            }
             metadata.add(new EntityData<>(TRANSLATION, EntityDataTypes.VECTOR3F,
                     new Vector3f(transform.x(), transform.y(), transform.z())));
             Quaternionf rotation = new Quaternionf().rotationYXZ((float) Math.toRadians(-transform.yaw()),

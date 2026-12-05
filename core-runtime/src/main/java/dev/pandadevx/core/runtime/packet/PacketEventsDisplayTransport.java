@@ -51,8 +51,8 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
     /** Submissions and matching outbound packets. An intercepted packet counts once across all owners. */
     public record Counters(long submitted, long observed, long modified, long cancelled) { }
 
-    public record Pose(double x, double y, double z, float yaw) {
-        private Vector3d position() {
+    public record Position(double x, double y, double z, float yaw) {
+        private Vector3d vector() {
             return new Vector3d(x, y, z);
         }
     }
@@ -173,12 +173,12 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
             return currentUser(viewer) == user && user.getEncoderState() == ConnectionState.PLAY;
         }
 
-        public void spawn(int id, Pose pose, DisplayUpdate update, DisplayTransform transform,
-                          boolean interpolateMovement) {
-            var metadata = minecraft.displayMetadata().encode(update, transform, interpolateMovement);
+        public void spawn(int id, Position position, DisplayUpdate update, DisplayTransform transform) {
+            var metadata = minecraft.displayMetadata().encode(update, transform, false);
             try {
                 user.sendPacket(new WrapperPlayServerSpawnEntity(id, Optional.of(UUID.randomUUID()),
-                        EntityTypes.ITEM_DISPLAY, pose.position(), 0, pose.yaw(), pose.yaw(), 0, Optional.empty()));
+                        EntityTypes.ITEM_DISPLAY, position.vector(), 0, position.yaw(), position.yaw(), 0,
+                        Optional.empty()));
                 sendMetadata(new WrapperPlayServerEntityMetadata(id, metadata));
             } catch (RuntimeException failure) {
                 try {
@@ -196,7 +196,7 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
         public void update(int id, DisplayUpdate update, DisplayTransform transform) {
             sendMetadata(new WrapperPlayServerEntityMetadata(id,
-                    minecraft.displayMetadata().encode(update, transform, false)));
+                    minecraft.displayMetadata().encode(update, transform, transform != null)));
         }
 
         private void sendMetadata(WrapperPlayServerEntityMetadata packet) {
@@ -204,8 +204,8 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
             submitted.incrementAndGet();
         }
 
-        public void move(int id, Pose pose) {
-            user.sendPacket(new WrapperPlayServerEntityTeleport(id, pose.position(), pose.yaw(), 0, false));
+        public void move(int id, Position position) {
+            user.sendPacket(new WrapperPlayServerEntityTeleport(id, position.vector(), position.yaw(), 0, false));
         }
 
         public void destroy(int id) {
