@@ -143,7 +143,7 @@ Each milestone must build and pass its tests before proceeding. Real server and 
 ## Documentation
 
 - Start a coding session with the [agent guide](AGENTS.md) and [agent memory](docs/brain/README.md).
-- Find the next runtime task and its acceptance checks in [Sprint 2](docs/mvp/sprint2.md). See the completed bootstrap checks in [Sprint 1](docs/mvp/sprint1.md).
+- Find the next visual transport task in [Sprint 3](docs/mvp/sprint3.md). See the completed runtime and bootstrap checks in [Sprint 2](docs/mvp/sprint2.md) and [Sprint 1](docs/mvp/sprint1.md).
 - Check product scope and release gates in the [MVP](docs/mvp/MVP.md).
 - Look up module boundaries, lifecycle and threading in the [architecture](docs/architecture/architecture.md).
 - Follow the [development rules](docs/rules/rules.md) and consult the [decision log](docs/brain/decisions.md) for choices made during implementation.

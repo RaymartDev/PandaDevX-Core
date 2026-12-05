@@ -2,6 +2,14 @@
 
 Use these records to check which artifact ran, what passed and how to repeat the checks. See the [current handoff](handoff.md) for the branch and next action.
 
+## 0.2.0 release
+
+The local `0.2.0` build passed all 18 tests with Java 21.0.8 and Gradle 9.5.1. The plugin JAR changed only the version in `plugin.yml` relative to the S2.5 candidate, and the API JAR was byte-identical to the `0.1.4` candidate API. The plugin and consumer descriptors both reported `0.2.0`.
+
+Paper 132 and Spigot `4598-Spigot-56165ca-d74c5d8` used identical `PandaCore-0.2.0.jar` files with SHA-256 `ffbb182c236bd9e5b2a99dda5558a580954aec1edbd8273fd4e206fd1cd00587`, Minecraft 1.21.11 and PacketEvents 2.14.0. Both passed text, item metadata, sole-provider discovery on startup and restart, and scheduler teardown by owner closure, consumer disable, and PandaCore disable.
+
+The verified release tree merged into `main` at `c261232ec3393d5f887b3c5c9ee6bdfe5b61ff83` through [PR #11](https://github.com/RaymartDev/PandaDevX-Core/pull/11). Its [main build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47551359223) passed and uploaded plugin and API artifacts that matched the locally verified JARs byte for byte. [`v0.2.0`](https://github.com/RaymartDev/PandaDevX-Core/tree/v0.2.0) points to that commit.
+
 ## S2.5 M1 runtime candidate
 
 Candidate `c094737a1c93488fccc5b4f80c9a8a4f9b8ac41a` built with Java 21.0.8 and Gradle 9.5.1. The offline clean build passed all 18 tests, including the three injected runtime lifecycle cases. The API JAR contained only API classes, the plugin JAR supplied the API at runtime, and the consumer contained no API copies. Bukkit and PacketEvents stayed server-provided. [Hosted candidate build](https://github.com/RaymartDev/PandaDevX-Core/actions/runs/47550123272)
