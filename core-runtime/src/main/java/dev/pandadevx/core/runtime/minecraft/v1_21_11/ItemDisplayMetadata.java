@@ -1,4 +1,4 @@
-package dev.pandadevx.core.runtime.packet;
+package dev.pandadevx.core.runtime.minecraft.v1_21_11;
 
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
@@ -6,32 +6,58 @@ import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.item.type.ItemType;
 import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
+import dev.pandadevx.core.runtime.packet.DisplayMetadataCodec;
+import dev.pandadevx.core.runtime.packet.DisplayTransform;
+import dev.pandadevx.core.runtime.packet.DisplayUpdate;
 import dev.pandadevx.core.runtime.packet.DisplayUpdate.Scale;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.joml.Quaternionf;
 
 /** ItemDisplay metadata layout for Minecraft Java 1.21.11. */
-final class ItemDisplayMetadata12111 {
+public final class ItemDisplayMetadata implements DisplayMetadataCodec {
+    private static final int TELEPORT_DURATION = 10;
+    private static final int TRANSLATION = 11;
     private static final int SCALE = 12;
+    private static final int LEFT_ROTATION = 13;
     private static final int ITEM_STACK = 23;
-    static final ClientVersion CLIENT_VERSION = ClientVersion.V_1_21_11;
+    private static final ClientVersion CLIENT_VERSION = ClientVersion.V_1_21_11;
 
-    private ItemDisplayMetadata12111() { }
+    @Override
+    public ClientVersion clientVersion() {
+        return CLIENT_VERSION;
+    }
 
-    static List<EntityData<?>> encode(DisplayUpdate update) {
-        List<EntityData<?>> metadata = new ArrayList<>(2);
-        if (update.scale() != null) {
-            metadata.add(scale(update.scale()));
+    @Override
+    public List<EntityData<?>> encode(DisplayUpdate update, DisplayTransform transform, boolean interpolateMovement) {
+        List<EntityData<?>> metadata = new ArrayList<>(5);
+        if (interpolateMovement) {
+            metadata.add(new EntityData<>(TELEPORT_DURATION, EntityDataTypes.INT, 1));
         }
-        if (update.itemKey() != null) {
-            metadata.add(item(update.itemKey()));
+        if (transform != null) {
+            metadata.add(new EntityData<>(TRANSLATION, EntityDataTypes.VECTOR3F,
+                    new Vector3f(transform.x(), transform.y(), transform.z())));
+            Quaternionf rotation = new Quaternionf().rotationYXZ((float) Math.toRadians(-transform.yaw()),
+                    (float) Math.toRadians(transform.pitch()), 0);
+            metadata.add(new EntityData<>(LEFT_ROTATION, EntityDataTypes.QUATERNION,
+                    new Quaternion4f(rotation.x, rotation.y, rotation.z, rotation.w)));
+        }
+        if (update != null) {
+            if (update.scale() != null) {
+                metadata.add(scale(update.scale()));
+            }
+            if (update.itemKey() != null) {
+                metadata.add(item(update.itemKey()));
+            }
         }
         return metadata;
     }
 
-    static DisplayUpdate decode(List<EntityData<?>> metadata) {
+    @Override
+    public DisplayUpdate decode(List<EntityData<?>> metadata) {
         String itemKey = null;
         Scale scale = null;
         for (EntityData<?> entry : metadata) {
@@ -46,7 +72,8 @@ final class ItemDisplayMetadata12111 {
         return itemKey == null && scale == null ? null : new DisplayUpdate(itemKey, scale);
     }
 
-    static List<EntityData<?>> replace(List<EntityData<?>> metadata, DisplayUpdate before, DisplayUpdate after) {
+    @Override
+    public List<EntityData<?>> replace(List<EntityData<?>> metadata, DisplayUpdate before, DisplayUpdate after) {
         if ((before.itemKey() == null) != (after.itemKey() == null)
                 || (before.scale() == null) != (after.scale() == null)) {
             throw new IllegalArgumentException("An intercepted display update can only replace fields it contains");
@@ -81,7 +108,8 @@ final class ItemDisplayMetadata12111 {
     private static EntityData<ItemStack> item(String key) {
         ItemType type = ItemTypes.getByName(key);
         if (type == null || type.getId(CLIENT_VERSION) < 0) {
-            throw new IllegalArgumentException("Unknown Minecraft 1.21.11 item key: " + key);
+            throw new IllegalArgumentException("Unknown Minecraft " + CLIENT_VERSION.getReleaseName()
+                    + " item key: " + key);
         }
         ItemStack stack = type == ItemTypes.AIR ? ItemStack.EMPTY
                 : ItemStack.builder().type(type).amount(1).version(CLIENT_VERSION).build();

@@ -1,11 +1,12 @@
 package dev.pandadevx.core.runtime.display;
 
 import dev.pandadevx.core.api.VirtualDisplayService;
+import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
+import dev.pandadevx.core.runtime.packet.DisplayTransform;
 import dev.pandadevx.core.runtime.packet.DisplayUpdate;
 import dev.pandadevx.core.runtime.packet.DisplayUpdate.Scale;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport.Connection;
-import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport.Pose;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -36,15 +37,18 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
 
     private final Plugin plugin;
     private final PacketEventsDisplayTransport packets;
+    private final MinecraftVersionAdapters minecraft;
     private final Map<Plugin, Set<OwnedScope>> owners = new HashMap<>();
     private final Map<UUID, Audience> audiences = new HashMap<>();
     private final SequencedSet<Tracking> pending = new LinkedHashSet<>();
     private BukkitTask task;
     private boolean running;
 
-    public BukkitVirtualDisplayService(Plugin plugin, PacketEventsDisplayTransport packets) {
+    public BukkitVirtualDisplayService(Plugin plugin, PacketEventsDisplayTransport packets,
+                                       MinecraftVersionAdapters minecraft) {
         this.plugin = plugin;
         this.packets = packets;
+        this.minecraft = minecraft;
     }
 
     public void start(Consumer<Runnable> onClose) {
@@ -100,12 +104,13 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             return;
         }
         Map<Player, Set<Player>> trackedBy = new HashMap<>();
+        Map<OwnedDisplay, AttachmentFrame> frames = new HashMap<>();
         int checks = Math.min(CHECKS_PER_TICK, pending.size());
         for (int i = 0; i < checks; i++) {
             Tracking tracking = pending.removeFirst();
             pending.addLast(tracking);
             try {
-                tracking.reconcile(trackedBy);
+                tracking.reconcile(trackedBy, frames);
                 tracking.failed = false;
             } catch (RuntimeException failure) {
                 if (!tracking.failed) {
@@ -155,11 +160,20 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
 
         @Override
         public Display create(UUID subjectId, Appearance appearance) {
+            return createDisplay(subjectId, appearance, null);
+        }
+
+        @Override
+        public Display createAttachment(UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
+            return createDisplay(subjectId, appearance, Objects.requireNonNull(renderer));
+        }
+
+        private Display createDisplay(UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
             requireServerThread();
             if (closed || !owner.isEnabled()) {
                 throw new IllegalStateException("Virtual display scope is closed");
             }
-            OwnedDisplay display = new OwnedDisplay(this, Objects.requireNonNull(subjectId), appearance);
+            OwnedDisplay display = new OwnedDisplay(this, Objects.requireNonNull(subjectId), appearance, renderer);
             displays.add(display);
             return display;
         }
@@ -184,14 +198,16 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
     private final class OwnedDisplay implements Display {
         private final OwnedScope scope;
         private final UUID subjectId;
+        private final AttachmentRenderer renderer;
         private final Map<UUID, Tracking> viewers = new HashMap<>();
         private Appearance appearance;
         private DisplayUpdate metadata;
         private boolean closed;
 
-        private OwnedDisplay(OwnedScope scope, UUID subjectId, Appearance appearance) {
+        private OwnedDisplay(OwnedScope scope, UUID subjectId, Appearance appearance, AttachmentRenderer renderer) {
             this.scope = scope;
             this.subjectId = subjectId;
+            this.renderer = renderer;
             update(appearance);
         }
 
@@ -242,13 +258,12 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             }
         }
 
-        private Pose pose(Player subject) {
-            Location position = subject.getLocation();
-            float yaw = Location.normalizeYaw(position.getYaw());
-            double radians = Math.toRadians(yaw);
-            return new Pose(position.getX() + Math.sin(radians) * appearance.behind(),
-                    position.getY() + appearance.height(),
-                    position.getZ() - Math.cos(radians) * appearance.behind(), yaw);
+        private AttachmentFrame frame(Player subject) {
+            if (renderer == null) {
+                return AttachmentFrame.reference(subject.getLocation(), appearance);
+            }
+            return AttachmentFrame.attachment(subject, appearance, minecraft.attachmentGeometry(),
+                    renderer == AttachmentRenderer.PASSENGER);
         }
     }
 
@@ -263,7 +278,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             this.audience = audience;
         }
 
-        private void reconcile(Map<Player, Set<Player>> trackedBy) {
+        private void reconcile(Map<Player, Set<Player>> trackedBy, Map<OwnedDisplay, AttachmentFrame> frames) {
             Player viewer = Bukkit.getPlayer(audience.viewerId);
             Player subject = Bukkit.getPlayer(display.subjectId);
             if (viewer == null || subject == null || viewer.isDead() || subject.isDead()
@@ -276,26 +291,48 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             if (spawned != null && !spawned.connection.isCurrent(viewer)) {
                 despawn(null);
             }
+            if (spawned != null && spawned.subjectId != subject.getEntityId()) {
+                despawn(viewer);
+            }
+            AttachmentFrame frame = frames.computeIfAbsent(display, ignored -> display.frame(subject));
+            boolean passenger = display.renderer == AttachmentRenderer.PASSENGER;
             if (spawned == null) {
                 Connection connection = packets.connection(viewer);
                 if (connection != null) {
                     int id = packets.reserveEntityId(viewer.getWorld(), audience.spawnedIds::contains);
-                    Pose pose = display.pose(subject);
-                    connection.spawn(id, pose, display.metadata);
-                    spawned = new Spawn(id, connection, pose, display.metadata);
+                    int subjectId = subject.getEntityId();
+                    int[] initialPassengers = passenger ? subject.getPassengers().stream().filter(viewer::canSee)
+                            .mapToInt(Entity::getEntityId).toArray() : null;
+                    connection.spawn(id, frame.position(), display.metadata, frame.transform(),
+                            display.renderer == AttachmentRenderer.MOVEMENT);
+                    if (passenger) {
+                        try {
+                            connection.mount(subjectId, id, initialPassengers);
+                        } catch (RuntimeException failure) {
+                            try {
+                                connection.destroy(id);
+                            } catch (RuntimeException cleanupFailure) {
+                                failure.addSuppressed(cleanupFailure);
+                            }
+                            throw failure;
+                        }
+                    }
+                    spawned = new Spawn(id, subjectId, connection, frame, display.metadata);
                     audience.spawnedIds.add(id);
                 }
                 return;
             }
-            Pose pose = display.pose(subject);
-            if (!display.metadata.equals(spawned.metadata)) {
-                spawned.connection.update(spawned.id, display.metadata);
+            DisplayUpdate changedItem = display.metadata.equals(spawned.metadata) ? null : display.metadata;
+            DisplayTransform changedTransform = Objects.equals(frame.transform(), spawned.frame.transform())
+                    ? null : frame.transform();
+            if (changedItem != null || changedTransform != null) {
+                spawned.connection.update(spawned.id, changedItem, changedTransform);
                 spawned.metadata = display.metadata;
             }
-            if (!pose.equals(spawned.pose)) {
-                spawned.connection.move(spawned.id, pose);
-                spawned.pose = pose;
+            if (!passenger && !frame.position().equals(spawned.frame.position())) {
+                spawned.connection.move(spawned.id, frame.position());
             }
+            spawned.frame = frame;
         }
 
         private void despawn(Player viewer) {
@@ -305,13 +342,20 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
             }
             spawned = null;
             audience.spawnedIds.remove(previous.id);
-            if (viewer != null && previous.connection.isCurrent(viewer)) {
+            boolean sendPackets = viewer != null && previous.connection.isCurrent(viewer);
+            try {
                 try {
-                    previous.connection.destroy(previous.id);
-                } catch (RuntimeException failure) {
-                    plugin.getLogger().log(Level.WARNING, "Could not destroy virtual display for "
-                            + audience.viewerId, failure);
+                    if (display.renderer == AttachmentRenderer.PASSENGER) {
+                        previous.connection.unmount(previous.subjectId, previous.id, sendPackets);
+                    }
+                } finally {
+                    if (sendPackets) {
+                        previous.connection.destroy(previous.id);
+                    }
                 }
+            } catch (RuntimeException failure) {
+                plugin.getLogger().log(Level.WARNING, "Could not destroy virtual display for "
+                        + audience.viewerId, failure);
             }
         }
 
@@ -337,14 +381,16 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
 
     private static final class Spawn {
         private final int id;
+        private final int subjectId;
         private final Connection connection;
-        private Pose pose;
+        private AttachmentFrame frame;
         private DisplayUpdate metadata;
 
-        private Spawn(int id, Connection connection, Pose pose, DisplayUpdate metadata) {
+        private Spawn(int id, int subjectId, Connection connection, AttachmentFrame frame, DisplayUpdate metadata) {
             this.id = id;
+            this.subjectId = subjectId;
             this.connection = connection;
-            this.pose = pose;
+            this.frame = frame;
             this.metadata = metadata;
         }
     }

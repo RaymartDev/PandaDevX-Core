@@ -11,7 +11,7 @@ commands:
       /pandacoresmoke display <back|head> <player>
       /pandacoresmoke display count <world>
       /pandacoresmoke display <remove|disable>
-      /pandacoresmoke virtual <back|head> <subject> <viewer>
+      /pandacoresmoke virtual <back|head> <subject> <viewer> [movement|passenger]
       /pandacoresmoke virtual <show|hide> <viewer>
       /pandacoresmoke virtual remove
     permission: pandacoretestconsumer.smoke

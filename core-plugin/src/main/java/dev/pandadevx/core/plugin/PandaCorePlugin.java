@@ -7,6 +7,7 @@ import dev.pandadevx.core.platform.BukkitTextService;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
 import dev.pandadevx.core.runtime.RuntimeSettings;
 import dev.pandadevx.core.runtime.display.BukkitVirtualDisplayService;
+import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
 import java.io.File;
 import java.io.IOException;
@@ -30,8 +31,9 @@ public final class PandaCorePlugin extends JavaPlugin {
             saveDefaultConfig();
             RuntimeSettings settings = RuntimeConfigLoader.load(new File(getDataFolder(), "config.yml"));
             BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
-            PacketEventsDisplayTransport packets = new PacketEventsDisplayTransport();
-            BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets);
+            MinecraftVersionAdapters minecraft = MinecraftVersionAdapters.detect();
+            PacketEventsDisplayTransport packets = new PacketEventsDisplayTransport(minecraft);
+            BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft);
             runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this),
                     displays);
             ServicesManager services = getServer().getServicesManager();

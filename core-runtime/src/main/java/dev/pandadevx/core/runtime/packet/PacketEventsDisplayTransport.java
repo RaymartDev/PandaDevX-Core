@@ -4,9 +4,10 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.event.EventManager;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.manager.player.PlayerManager;
-import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
@@ -15,9 +16,15 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -56,22 +63,42 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
     private record Registration(Scope owner, Listener listener) { }
 
+    private final MinecraftVersionAdapters minecraft;
     private final ConcurrentMap<UUID, ConcurrentMap<Integer, CopyOnWriteArrayList<Registration>>> listeners =
             new ConcurrentHashMap<>();
+    // Each value is accessed exclusively on its user's channel event loop.
+    private final ConcurrentMap<User, Map<Integer, Passengers>> mounted = new ConcurrentHashMap<>();
     private final AtomicLong submitted = new AtomicLong();
     private final AtomicLong observed = new AtomicLong();
     private final AtomicLong modified = new AtomicLong();
     private final AtomicLong cancelled = new AtomicLong();
-    private final PacketListenerAbstract packetListener = new PacketListenerAbstract() {
+    private final PacketListenerAbstract packetListener = new PacketListenerAbstract(PacketListenerPriority.HIGHEST) {
         @Override
         public void onPacketSend(PacketSendEvent event) {
-            intercept(event);
+            var type = event.getPacketType();
+            if ((type != PacketType.Play.Server.SET_PASSENGERS && type != PacketType.Play.Server.ENTITY_METADATA)
+                    || state != State.RUNNING || event.isCancelled()
+                    || !minecraft.acceptsPacket(event.getServerVersion(), event.getUser().getClientVersion())) {
+                return;
+            }
+            if (type == PacketType.Play.Server.SET_PASSENGERS) {
+                mergePassengers(event);
+            } else {
+                interceptMetadata(event);
+            }
         }
     };
     private EventManager events;
     private PlayerManager players;
-    private ServerVersion serverVersion;
     private volatile State state = State.NEW;
+
+    public PacketEventsDisplayTransport() {
+        this(MinecraftVersionAdapters.detect());
+    }
+
+    public PacketEventsDisplayTransport(MinecraftVersionAdapters minecraft) {
+        this.minecraft = Objects.requireNonNull(minecraft, "minecraft");
+    }
 
     public void start(Consumer<Runnable> onClose) {
         requireServerThread();
@@ -81,7 +108,6 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         PacketEventsAPI<?> api = PacketEvents.getAPI();
         events = api.getEventManager();
         players = api.getPlayerManager();
-        serverVersion = api.getServerManager().getVersion();
         onClose.accept(this::close);
         events.registerListener(packetListener);
         state = State.RUNNING;
@@ -97,7 +123,8 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
     public void send(Player viewer, int displayEntityId, DisplayUpdate update) {
         Connection connection = connection(viewer);
         if (connection == null) {
-            throw new IllegalStateException("Display updates require a connected Minecraft 1.21.11 viewer");
+            throw new IllegalStateException("Display updates require a connected Minecraft "
+                    + minecraft.displayMetadata().clientVersion().getReleaseName() + " viewer");
         }
         connection.update(displayEntityId, update);
     }
@@ -106,7 +133,7 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         requireSupportedServer();
         User user = currentUser(viewer);
         if (user == null || user.getEncoderState() != ConnectionState.PLAY
-                || user.getClientVersion() != ItemDisplayMetadata12111.CLIENT_VERSION) {
+                || !minecraft.acceptsClient(user.getClientVersion())) {
             return null;
         }
         return new Connection(user);
@@ -144,8 +171,9 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
             return currentUser(viewer) == user && user.getEncoderState() == ConnectionState.PLAY;
         }
 
-        public void spawn(int id, Pose pose, DisplayUpdate update) {
-            var metadata = ItemDisplayMetadata12111.encode(update);
+        public void spawn(int id, Pose pose, DisplayUpdate update, DisplayTransform transform,
+                          boolean interpolateMovement) {
+            var metadata = minecraft.displayMetadata().encode(update, transform, interpolateMovement);
             try {
                 user.sendPacket(new WrapperPlayServerSpawnEntity(id, Optional.of(UUID.randomUUID()),
                         EntityTypes.ITEM_DISPLAY, pose.position(), 0, pose.yaw(), pose.yaw(), 0, Optional.empty()));
@@ -161,7 +189,12 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         }
 
         public void update(int id, DisplayUpdate update) {
-            sendMetadata(new WrapperPlayServerEntityMetadata(id, ItemDisplayMetadata12111.encode(update)));
+            update(id, update, null);
+        }
+
+        public void update(int id, DisplayUpdate update, DisplayTransform transform) {
+            sendMetadata(new WrapperPlayServerEntityMetadata(id,
+                    minecraft.displayMetadata().encode(update, transform, false)));
         }
 
         private void sendMetadata(WrapperPlayServerEntityMetadata packet) {
@@ -175,6 +208,43 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
 
         public void destroy(int id) {
             user.sendPacket(new WrapperPlayServerDestroyEntities(id));
+        }
+
+        public void mount(int carrierId, int displayId, int[] initialPassengers) {
+            ChannelHelper.runInEventLoop(user.getChannel(), () -> {
+                if (state != State.RUNNING) {
+                    return;
+                }
+                Passengers passengers = mounted.computeIfAbsent(user, ignored -> new HashMap<>())
+                        .computeIfAbsent(carrierId, ignored -> new Passengers(initialPassengers));
+                passengers.displays.add(displayId);
+                sendPassengers(carrierId, passengers);
+            });
+        }
+
+        public void unmount(int carrierId, int displayId, boolean sendPackets) {
+            ChannelHelper.runInEventLoop(user.getChannel(), () -> {
+                Map<Integer, Passengers> carriers = mounted.get(user);
+                Passengers passengers = carriers == null ? null : carriers.get(carrierId);
+                if (passengers != null && passengers.displays.remove(displayId)) {
+                    try {
+                        if (sendPackets) {
+                            sendPassengers(carrierId, passengers);
+                        }
+                    } finally {
+                        if (passengers.displays.isEmpty()) {
+                            carriers.remove(carrierId);
+                            if (carriers.isEmpty()) {
+                                mounted.remove(user, carriers);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        private void sendPassengers(int carrierId, Passengers passengers) {
+            user.sendPacketSilently(new WrapperPlayServerSetPassengers(carrierId, passengers.withDisplays()));
         }
     }
 
@@ -195,11 +265,23 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         }
     }
 
-    private void intercept(PacketSendEvent event) {
-        if (state != State.RUNNING || listeners.isEmpty() || event.isCancelled()
-                || event.getPacketType() != PacketType.Play.Server.ENTITY_METADATA
-                || event.getServerVersion() != ServerVersion.V_1_21_11
-                || event.getUser().getClientVersion() != ItemDisplayMetadata12111.CLIENT_VERSION) {
+    private void mergePassengers(PacketSendEvent event) {
+        Map<Integer, Passengers> carriers = mounted.get(event.getUser());
+        if (carriers == null) {
+            return;
+        }
+        WrapperPlayServerSetPassengers packet = new WrapperPlayServerSetPassengers(event);
+        Passengers passengers = carriers.get(packet.getEntityId());
+        if (passengers != null) {
+            // Preserve the per-viewer packet list, including changes made by earlier listeners.
+            passengers.setReal(packet.getPassengers());
+            packet.setPassengers(passengers.withDisplays());
+            event.markForReEncode(true);
+        }
+    }
+
+    private void interceptMetadata(PacketSendEvent event) {
+        if (listeners.isEmpty()) {
             return;
         }
         UUID viewerId = event.getUser().getUUID();
@@ -212,7 +294,8 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         if (registrations == null) {
             return;
         }
-        DisplayUpdate original = ItemDisplayMetadata12111.decode(packet.getEntityMetadata());
+        DisplayMetadataCodec metadataCodec = minecraft.displayMetadata();
+        DisplayUpdate original = metadataCodec.decode(packet.getEntityMetadata());
         if (original == null) {
             return;
         }
@@ -234,9 +317,31 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
             }
         }
         if (!original.equals(current)) {
-            packet.setEntityMetadata(ItemDisplayMetadata12111.replace(packet.getEntityMetadata(), original, current));
+            packet.setEntityMetadata(metadataCodec.replace(packet.getEntityMetadata(), original, current));
             event.markForReEncode(true);
             modified.incrementAndGet();
+        }
+    }
+
+    static final class Passengers {
+        private int[] real;
+        final Set<Integer> displays = new LinkedHashSet<>();
+
+        Passengers(int[] real) {
+            this.real = real.clone();
+        }
+
+        void setReal(int[] ids) {
+            real = Arrays.stream(ids).filter(id -> !displays.contains(id)).toArray();
+        }
+
+        int[] withDisplays() {
+            int[] result = Arrays.copyOf(real, real.length + displays.size());
+            int index = real.length;
+            for (int id : displays) {
+                result[index++] = id;
+            }
+            return result;
         }
     }
 
@@ -245,9 +350,7 @@ public final class PacketEventsDisplayTransport implements AutoCloseable {
         if (state != State.RUNNING) {
             throw new IllegalStateException("Display packet transport is " + state);
         }
-        if (serverVersion != ServerVersion.V_1_21_11) {
-            throw new IllegalStateException("Display metadata requires Minecraft 1.21.11, found " + serverVersion);
-        }
+        minecraft.displayMetadata();
     }
 
     private static void requireServerThread() {
