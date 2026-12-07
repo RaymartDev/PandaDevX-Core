@@ -12,6 +12,8 @@ import dev.pandadevx.core.api.NamespacedKeys;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
@@ -216,6 +218,22 @@ class DefaultAssetServiceTest {
         betaScope.registerTexture(new TextureAsset(texId, PNG_BYTES));
         AssetSnapshot snapshot = service.seal();
         assertTrue(snapshot.textures().containsKey(texId));
+    }
+
+    @Test
+    void notifiesSealListenersWithTheSealedSnapshotOnlyOnSuccess() {
+        DefaultAssetService service = newService(tempDir.resolve("glyphs.json"));
+        List<AssetSnapshot> sealed = new ArrayList<>();
+        service.onSealed(sealed::add);
+        Scope scope = service.openScope(stubPlugin("AlphaPlugin", true));
+        scope.registerModel(new ModelAsset(NamespacedKeys.parse("alpha:item/a"), "{\"parent\": \"alpha:item/missing\"}"));
+
+        assertThrows(AssetValidationException.class, service::seal);
+        assertTrue(sealed.isEmpty());
+
+        scope.close();
+        AssetSnapshot snapshot = service.seal();
+        assertEquals(List.of(snapshot), sealed);
     }
 
     @Test

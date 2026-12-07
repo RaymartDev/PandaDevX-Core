@@ -8,6 +8,9 @@ import dev.pandadevx.core.runtime.PandaCoreRuntime;
 import dev.pandadevx.core.runtime.RuntimeSettings;
 import dev.pandadevx.core.runtime.asset.DefaultAssetService;
 import dev.pandadevx.core.runtime.asset.JsonGlyphAllocationStore;
+import dev.pandadevx.core.runtime.asset.PackBuildService;
+import dev.pandadevx.core.runtime.asset.PackManifest;
+import dev.pandadevx.core.runtime.asset.ResourcePackCompiler;
 import dev.pandadevx.core.runtime.display.BukkitVirtualDisplayService;
 import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
@@ -39,6 +42,8 @@ public final class PandaCorePlugin extends JavaPlugin {
             BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft);
             Path glyphStorePath = getDataFolder().toPath().resolve("assets").resolve("glyph-allocations.json");
             DefaultAssetService assets = new DefaultAssetService(new JsonGlyphAllocationStore(glyphStorePath));
+            PackBuildService packs = new PackBuildService(new ResourcePackCompiler(minecraft.resourcePackLayout()),
+                    getDataFolder().toPath().resolve("pack"));
             runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this),
                     displays, assets);
             ServicesManager services = getServer().getServicesManager();
@@ -53,9 +58,11 @@ public final class PandaCorePlugin extends JavaPlugin {
                     }
                 });
                 scheduler.start();
+                packs.start(scheduler.openScope(this), onClose);
                 packets.start(onClose);
                 displays.start(onClose);
                 assets.start(this, onClose);
+                assets.onSealed(snapshot -> packs.rebuild(snapshot, this::reportPackBuild));
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);
             });
             getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());
@@ -77,6 +84,15 @@ public final class PandaCorePlugin extends JavaPlugin {
             } finally {
                 runtime = null;
             }
+        }
+    }
+
+    private void reportPackBuild(PackManifest manifest, Throwable failure) {
+        if (failure != null) {
+            getLogger().log(Level.SEVERE, "Resource pack compilation failed: " + failure.getMessage(), failure);
+        } else {
+            getLogger().info("Compiled resource pack " + manifest.sha1() + " (" + manifest.sizeBytes() + " bytes, "
+                    + manifest.entries().size() + " entries)");
         }
     }
 

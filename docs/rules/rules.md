@@ -64,6 +64,7 @@ Set the version when preparing a release, or at the start of a development slice
 ## PandaCore implementation
 
 - Put consumer-facing contracts in `core-api`, platform differences in `core-platform`, and service composition at the plugin entry point. Keep PacketEvents types behind the internal adapter.
+- Whenever any implementation requires Minecraft version isolation (protocol/packet codecs, entity geometry, resource pack schemas, item model binding, or any future version-dependent API), define a version-agnostic interface in the owning package and put the concrete implementation under a versioned package path (`minecraft.v<major>_<minor>_<patch>`, e.g., `v1_21_11`), selected centrally through `MinecraftVersionAdapters`. Never scatter version checks or version-specific schemas in shared engine code so adding another Minecraft version only requires implementing the interfaces in a new `v<version>` package and registering it.
 - Use common Bukkit APIs for shared behavior and isolate Paper-only calls. Keep Bukkit and PacketEvents provided by the server at runtime.
 - Access Bukkit world and inventory state on the appropriate server thread. Move SQL, filesystem I/O and pack compilation to bounded workers. Check ownership before applying asynchronous results to a session.
 - Give tasks, listeners and sessions an owner. Release acquired resources on partial startup failure and during shutdown.

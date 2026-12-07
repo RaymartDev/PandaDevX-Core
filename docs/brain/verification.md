@@ -2,6 +2,13 @@
 
 Use these records to check which artifact ran, what passed and how to repeat the checks. See the [current handoff](handoff.md) for the branch and next action.
 
+## S4.2 version-specific resource pack compiler (`0.3.2`)
+
+On branch `feature/s4.2-pack-compiler` (based on `develop` at `9ad2c47`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:
+- All 89 JUnit tests passed (`core-api`: 19; `core-platform`: 5; `core-runtime`: 55, including `ResourcePackCompilerTest` (11), `PackBuildServiceTest` (4), `DefaultAssetServiceTest` (10), and `ResourcePackFormatTest` (2); `core-plugin`: 10).
+- Checkstyle (`checkstyleMain` and `checkstyleTest`) passed across all modules with 0 warnings.
+- `:core-api:verifyApiBoundary` passed with zero PacketEvents or `core-runtime` references in `core-api`.
+
 ## S4.1 asset registry and deterministic glyph allocation (`0.3.1`)
 
 On branch `feature/s4.1-asset-registry` at commit `f1b3763` ([PR #18](https://github.com/RaymartDev/PandaDevX-Core/pull/18) into `develop`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:
