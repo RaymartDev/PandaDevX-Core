@@ -6,6 +6,7 @@ base.archivesName.set("panda-core-api")
 
 dependencies {
     compileOnly(libs.spigot.api)
+    testImplementation(libs.spigot.api)
 }
 
 val verifyApiBoundary by tasks.registering {

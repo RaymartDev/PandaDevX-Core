@@ -6,6 +6,8 @@ import dev.pandadevx.core.platform.BukkitSchedulerService;
 import dev.pandadevx.core.platform.BukkitTextService;
 import dev.pandadevx.core.runtime.PandaCoreRuntime;
 import dev.pandadevx.core.runtime.RuntimeSettings;
+import dev.pandadevx.core.runtime.asset.DefaultAssetService;
+import dev.pandadevx.core.runtime.asset.JsonGlyphAllocationStore;
 import dev.pandadevx.core.runtime.display.BukkitVirtualDisplayService;
 import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
@@ -14,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.logging.Level;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
@@ -34,8 +37,10 @@ public final class PandaCorePlugin extends JavaPlugin {
             MinecraftVersionAdapters minecraft = MinecraftVersionAdapters.detect();
             PacketEventsDisplayTransport packets = new PacketEventsDisplayTransport(minecraft);
             BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft);
+            Path glyphStorePath = getDataFolder().toPath().resolve("assets").resolve("glyph-allocations.json");
+            DefaultAssetService assets = new DefaultAssetService(new JsonGlyphAllocationStore(glyphStorePath));
             runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this),
-                    displays);
+                    displays, assets);
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {
@@ -50,6 +55,7 @@ public final class PandaCorePlugin extends JavaPlugin {
                 scheduler.start();
                 packets.start(onClose);
                 displays.start(onClose);
+                assets.start(this, onClose);
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);
             });
             getLogger().info("Runtime started with worker queue capacity " + runtime.settings().workerQueueCapacity());

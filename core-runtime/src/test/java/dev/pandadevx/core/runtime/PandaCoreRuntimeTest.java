@@ -1,5 +1,6 @@
 package dev.pandadevx.core.runtime;
 
+import dev.pandadevx.core.api.AssetService;
 import dev.pandadevx.core.api.ItemIdentity;
 import dev.pandadevx.core.api.ItemIdentityStore;
 import dev.pandadevx.core.api.PandaCore;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +34,26 @@ class PandaCoreRuntimeTest {
         }
     }, owner -> {
         throw new AssertionError("Lifecycle tests do not open display scopes");
+    }, new AssetService() {
+        @Override
+        public RegistrationState registrationState() {
+            throw new AssertionError("Lifecycle tests do not query asset state");
+        }
+
+        @Override
+        public Scope openScope(Plugin owner) {
+            throw new AssertionError("Lifecycle tests do not open asset scopes");
+        }
+
+        @Override
+        public AssetSnapshot seal() {
+            throw new AssertionError("Lifecycle tests do not seal assets");
+        }
+
+        @Override
+        public Optional<AssetSnapshot> snapshot() {
+            throw new AssertionError("Lifecycle tests do not read asset snapshots");
+        }
     });
     private final List<String> released = new ArrayList<>();
     private final AtomicReference<PandaCore> provider = new AtomicReference<>();
