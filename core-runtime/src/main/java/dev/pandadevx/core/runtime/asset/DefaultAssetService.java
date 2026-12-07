@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,6 +43,7 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
     private final Map<NamespacedKey, OwnedEntry<ModelAsset>> models = new TreeMap<>(KEY_ORDER);
     private final Map<NamespacedKey, ModelReferences> modelReferences = new TreeMap<>(KEY_ORDER);
     private final Map<NamespacedKey, OwnedEntry<GlyphAsset>> glyphs = new TreeMap<>(KEY_ORDER);
+    private final List<Consumer<AssetSnapshot>> sealListeners = new ArrayList<>();
 
     private Plugin hostPlugin;
     private RegistrationState state = RegistrationState.OPEN;
@@ -118,7 +118,14 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
 
         sealedSnapshot = new AssetSnapshot(textureMap, modelMap, glyphMap);
         state = RegistrationState.SEALED;
+        notifySealed(sealedSnapshot);
         return sealedSnapshot;
+    }
+
+    /** Runtime hook invoked on the server thread after a successful seal, e.g. to start pack compilation. */
+    public void onSealed(Consumer<AssetSnapshot> listener) {
+        threadGuard.run();
+        sealListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     @Override
@@ -164,6 +171,7 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
         models.clear();
         modelReferences.clear();
         glyphs.clear();
+        sealListeners.clear();
         sealedSnapshot = null;
     }
 
@@ -187,75 +195,25 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
     }
 
     private void validateCrossReferences() {
-        List<String> errors = new ArrayList<>();
-        Set<String> offendingKeys = new LinkedHashSet<>();
-
-        for (Map.Entry<NamespacedKey, ModelReferences> entry : modelReferences.entrySet()) {
-            NamespacedKey modelId = entry.getKey();
-            ModelReferences refs = entry.getValue();
-
-            if (refs.parent().isPresent()) {
-                NamespacedKey parentId = refs.parent().get();
-                if (!isMinecraftNamespace(parentId) && !models.containsKey(parentId)) {
-                    errors.add("Model '" + modelId + "' references missing parent model '" + parentId + "'");
-                    offendingKeys.add(modelId.toString());
-                    offendingKeys.add(parentId.toString());
-                } else if (!isMinecraftNamespace(parentId)) {
-                    detectParentCycle(modelId, errors, offendingKeys);
-                }
-            }
-
-            for (NamespacedKey textureId : refs.textures()) {
-                if (!isMinecraftNamespace(textureId) && !textures.containsKey(textureId)) {
-                    errors.add("Model '" + modelId + "' references missing texture '" + textureId + "'");
-                    offendingKeys.add(modelId.toString());
-                    offendingKeys.add(textureId.toString());
-                }
-            }
+        List<GlyphAsset> glyphAssets = new ArrayList<>();
+        for (OwnedEntry<GlyphAsset> entry : glyphs.values()) {
+            glyphAssets.add(entry.asset());
         }
-
-        for (Map.Entry<NamespacedKey, OwnedEntry<GlyphAsset>> entry : glyphs.entrySet()) {
-            GlyphAsset glyph = entry.getValue().asset();
-            NamespacedKey textureId = glyph.textureId();
-            if (!isMinecraftNamespace(textureId) && !textures.containsKey(textureId)) {
-                errors.add("Glyph '" + glyph.id() + "' references missing texture '" + textureId + "'");
-                offendingKeys.add(glyph.id().toString());
-                offendingKeys.add(textureId.toString());
-            }
-        }
-
-        if (!errors.isEmpty()) {
-            throw new AssetValidationException(
-                    "Asset validation failed: " + String.join("; ", errors),
-                    List.copyOf(offendingKeys));
-        }
+        AssetReferenceValidator.validate(modelReferences, textures.keySet(), glyphAssets);
     }
 
-    private void detectParentCycle(NamespacedKey startModelId, List<String> errors, Set<String> offendingKeys) {
-        Set<NamespacedKey> visited = new HashSet<>();
-        visited.add(startModelId);
-        NamespacedKey current = startModelId;
-        while (true) {
-            ModelReferences refs = modelReferences.get(current);
-            if (refs == null || refs.parent().isEmpty()) {
-                return;
+    private void notifySealed(AssetSnapshot snapshot) {
+        for (Consumer<AssetSnapshot> listener : List.copyOf(sealListeners)) {
+            try {
+                listener.accept(snapshot);
+            } catch (RuntimeException failure) {
+                if (hostPlugin == null) {
+                    throw failure;
+                }
+                hostPlugin.getLogger().log(Level.SEVERE, "Asset seal listener failed: " + failure.getMessage(),
+                        failure);
             }
-            NamespacedKey next = refs.parent().get();
-            if (isMinecraftNamespace(next) || !models.containsKey(next)) {
-                return;
-            }
-            if (!visited.add(next)) {
-                errors.add("Model '" + startModelId + "' has a circular parent chain involving '" + next + "'");
-                offendingKeys.add(startModelId.toString());
-                offendingKeys.add(next.toString());
-                return;
-            }
-            current = next;
         }
-    }
-
-    private static boolean isMinecraftNamespace(NamespacedKey key) {
-        return NamespacedKey.MINECRAFT.equals(key.getNamespace());
     }
 
     private static void requirePrimaryThread() {

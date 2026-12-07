@@ -1,5 +1,11 @@
 # PandaCore changelog
 
+## 0.3.2 — Version-specific resource pack compiler
+
+- Compile sealed `AssetSnapshot`s off the server thread via a bounded `TaskScope` worker (`PackBuildService` + `ResourcePackCompiler`) into deterministic `STORED` Minecraft Java 1.21.11 ZIP archives (`plugins/PandaCore/pack/pandacore-<sha1>.zip`) with an immutable `PackManifest`.
+- Emit `pack.mcmeta` (`pack_format: 75`, `min_format`/`max_format: [75, 0]`), `assets/<ns>/items/<path>.json` item model definitions, model JSONs, PNG textures, bitmap font providers, and `pandacore:default` power-of-two spacing glyphs (`U+F800..U+F81A`).
+- Validate PNG chunk structure/CRCs, cross-references, duplicate glyph codepoints, and `minecraft:` namespace overrides before writing atomically so invalid inputs leave no partial files and rebuilds never mutate prior revisions.
+
 ## 0.3.1 — Asset registry and deterministic glyph allocation
 
 - Expose `AssetService` on `PandaCore#assets()` with an explicit startup registration window (`OPEN` → `SEALED` → `CLOSED`), plugin-owned registration scopes, and immutable `AssetSnapshot` output.
