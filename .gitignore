@@ -1,5 +1,4 @@
 .gradle/
 build/
-/AGENTS.md
-/docs/
+/docs/brain/evidence/
 /runbook/
