@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status.** The `0.2.0` release delivers the M1 Bukkit runtime. The `0.2.2` development build adds the real display reference and the internal PacketEvents adapter. The features below describe the full MVP scope.
+**Status.** The `0.3.0` release delivers the M1 Bukkit runtime and M2 visual transport (virtual passenger attachments). The `0.3.1` development build adds the S4.1 asset registry and deterministic glyph allocator (`AssetService`). The features below describe the full MVP scope.
 
 ## Features
 
@@ -86,16 +86,16 @@ The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.2.2.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
-| `core-api/build/libs/panda-core-api-0.2.2.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
-| `test-consumer/build/libs/test-consumer-0.2.2.jar` | Install on a test server to exercise service discovery, scheduler teardown, text and item identity. Look for `Acquired the PandaCore service` in its enable log. |
+| `core-plugin/build/libs/PandaCore-0.3.1.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.3.1.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.3.1.jar` | Install on a test server to exercise service discovery, scheduler teardown, text and item identity. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.2.2.jar
+└── PandaCore-0.3.1.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.

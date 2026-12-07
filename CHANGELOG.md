@@ -1,5 +1,11 @@
 # PandaCore changelog
 
+## 0.3.1 — Asset registry and deterministic glyph allocation
+
+- Expose `AssetService` on `PandaCore#assets()` with an explicit startup registration window (`OPEN` → `SEALED` → `CLOSED`), plugin-owned registration scopes, and immutable `AssetSnapshot` output.
+- Register namespaced PNG textures, Minecraft model JSON definitions, and bitmap font glyphs with strict path-traversal rejection (`AssetKeys`), per-kind ID conflict checks, and atomic cross-reference and parent-cycle validation on `seal()`.
+- Allocate BMP Private Use Area (`U+E000..U+F7FF`) glyph codepoints deterministically and persist them to `plugins/PandaCore/assets/glyph-allocations.json` (`schemaVersion: 1`) so existing codepoints remain stable across reloads and contributor changes.
+
 ## 0.3.0 — Sprint 3 visual transport
 
 - Add owner-scoped virtual item displays for selected viewers. Track eligibility and protocol entity IDs across range, world and connection changes, and remove displays when their owner closes.

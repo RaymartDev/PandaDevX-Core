@@ -1,5 +1,6 @@
 package dev.pandadevx.core.runtime;
 
+import dev.pandadevx.core.api.AssetService;
 import dev.pandadevx.core.api.ItemIdentityStore;
 import dev.pandadevx.core.api.PandaCore;
 import dev.pandadevx.core.api.SchedulerService;
@@ -26,15 +27,18 @@ public final class PandaCoreRuntime implements PandaCore, AutoCloseable {
     private final TextService text;
     private final ItemIdentityStore itemIdentity;
     private final VirtualDisplayService virtualDisplays;
+    private final AssetService assets;
     private State state = State.NEW;
 
     public PandaCoreRuntime(RuntimeSettings settings, SchedulerService scheduler, TextService text,
-                            ItemIdentityStore itemIdentity, VirtualDisplayService virtualDisplays) {
+                            ItemIdentityStore itemIdentity, VirtualDisplayService virtualDisplays,
+                            AssetService assets) {
         this.settings = Objects.requireNonNull(settings);
         this.scheduler = Objects.requireNonNull(scheduler);
         this.text = Objects.requireNonNull(text);
         this.itemIdentity = Objects.requireNonNull(itemIdentity);
         this.virtualDisplays = Objects.requireNonNull(virtualDisplays);
+        this.assets = Objects.requireNonNull(assets);
     }
 
     public RuntimeSettings settings() {
@@ -59,6 +63,11 @@ public final class PandaCoreRuntime implements PandaCore, AutoCloseable {
     @Override
     public VirtualDisplayService virtualDisplays() {
         return virtualDisplays;
+    }
+
+    @Override
+    public AssetService assets() {
+        return assets;
     }
 
     public void start(StartupStage... stages) {
