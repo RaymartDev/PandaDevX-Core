@@ -5,7 +5,7 @@ Use these records to check which artifact ran, what passed and how to repeat the
 ## S4.2 version-specific resource pack compiler (`0.3.2`)
 
 On branch `feature/s4.2-pack-compiler` (based on `develop` at `9ad2c47`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:
-- All 87 JUnit tests passed (`core-api`: 19; `core-platform`: 5; `core-runtime`: 53, including `ResourcePackCompilerTest` (11), `PackBuildServiceTest` (4), and `DefaultAssetServiceTest` (10); `core-plugin`: 10).
+- All 89 JUnit tests passed (`core-api`: 19; `core-platform`: 5; `core-runtime`: 55, including `ResourcePackCompilerTest` (11), `PackBuildServiceTest` (4), `DefaultAssetServiceTest` (10), and `ResourcePackFormatTest` (2); `core-plugin`: 10).
 - Checkstyle (`checkstyleMain` and `checkstyleTest`) passed across all modules with 0 warnings.
 - `:core-api:verifyApiBoundary` passed with zero PacketEvents or `core-runtime` references in `core-api`.
 

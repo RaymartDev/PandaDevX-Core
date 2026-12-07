@@ -1,22 +1,27 @@
 package dev.pandadevx.core.runtime.asset;
 
-/** Version-specific resource pack metadata for the pinned Minecraft client. */
-public interface ResourcePackLayout {
-    /** Major/minor pack format used by {@code min_format} and {@code max_format}. */
-    record PackFormatVersion(int major, int minor) {
-        public PackFormatVersion {
-            if (major <= 0 || minor < 0) {
-                throw new IllegalArgumentException("Invalid pack format " + major + "." + minor);
-            }
-        }
-    }
+import com.google.gson.JsonObject;
+import dev.pandadevx.core.api.AssetService.ModelAsset;
+import java.util.Collection;
+import java.util.Map;
 
+/**
+ * Version-specific resource pack schema adapter for a pinned Minecraft client version.
+ * Implementations live under {@code dev.pandadevx.core.runtime.minecraft.v<version>} and own
+ * version-dependent pack metadata and item model definition formats.
+ */
+public interface ResourcePackLayout {
     String minecraftVersion();
 
-    /** Legacy integer {@code pack_format} kept for tools that do not read the range fields. */
+    /** Primary integer {@code pack_format} reported in the compiled manifest. */
     int packFormat();
 
-    PackFormatVersion minFormat();
+    /** Builds the version-specific {@code pack.mcmeta} JSON object. */
+    JsonObject packMetadata(String description);
 
-    PackFormatVersion maxFormat();
+    /**
+     * Emits version-specific item model definition entries keyed by archive path
+     * (for example, {@code assets/<ns>/items/<path>.json} on Minecraft 1.21.4+).
+     */
+    Map<String, JsonObject> itemDefinitions(Collection<ModelAsset> models);
 }

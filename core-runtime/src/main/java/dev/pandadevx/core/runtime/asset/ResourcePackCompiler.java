@@ -97,13 +97,15 @@ public final class ResourcePackCompiler {
         Objects.requireNonNull(snapshot, "snapshot");
         validate(snapshot);
         SortedMap<String, byte[]> entries = new TreeMap<>();
-        entries.put("pack.mcmeta", json(packMetadata()));
+        entries.put("pack.mcmeta", json(layout.packMetadata(DESCRIPTION)));
         for (TextureAsset texture : snapshot.textures().values()) {
             entries.put(assetPath(texture.id(), "textures", ".png"), texture.pngBytes());
         }
         for (ModelAsset model : snapshot.models().values()) {
             entries.put(assetPath(model.id(), "models", ".json"), model.modelJson().getBytes(StandardCharsets.UTF_8));
-            entries.put(assetPath(model.id(), "items", ".json"), json(itemDefinition(model.id())));
+        }
+        for (Map.Entry<String, JsonObject> itemDef : layout.itemDefinitions(snapshot.models().values()).entrySet()) {
+            entries.put(itemDef.getKey(), json(itemDef.getValue()));
         }
         for (Map.Entry<NamespacedKey, JsonObject> font : fonts(snapshot).entrySet()) {
             entries.put(assetPath(font.getKey(), "font", ".json"), json(font.getValue()));
@@ -139,33 +141,6 @@ public final class ResourcePackCompiler {
             glyphs.add(glyph);
         }
         AssetReferenceValidator.validate(models, snapshot.textures().keySet(), glyphs);
-    }
-
-    private JsonObject packMetadata() {
-        JsonObject pack = new JsonObject();
-        pack.addProperty("description", DESCRIPTION);
-        pack.addProperty("pack_format", layout.packFormat());
-        pack.add("min_format", formatArray(layout.minFormat()));
-        pack.add("max_format", formatArray(layout.maxFormat()));
-        JsonObject root = new JsonObject();
-        root.add("pack", pack);
-        return root;
-    }
-
-    private static JsonArray formatArray(ResourcePackLayout.PackFormatVersion version) {
-        JsonArray array = new JsonArray();
-        array.add(version.major());
-        array.add(version.minor());
-        return array;
-    }
-
-    private static JsonObject itemDefinition(NamespacedKey modelId) {
-        JsonObject model = new JsonObject();
-        model.addProperty("type", "minecraft:model");
-        model.addProperty("model", modelId.toString());
-        JsonObject root = new JsonObject();
-        root.add("model", model);
-        return root;
     }
 
     private static Map<NamespacedKey, JsonObject> fonts(AssetSnapshot snapshot) {
