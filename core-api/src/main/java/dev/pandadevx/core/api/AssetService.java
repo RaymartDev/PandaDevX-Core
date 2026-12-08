@@ -10,7 +10,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -37,10 +40,85 @@ public interface AssetService {
     /** Returns the immutable sealed asset snapshot, or empty if the registry has not sealed or is closed. */
     Optional<AssetSnapshot> snapshot();
 
+    /** Returns metadata for the latest compiled resource pack revision, or empty if none is active. */
+    Optional<PackInfo> activePack();
+
+    /**
+     * Returns the read-only pack delivery state for the given player UUID.
+     * When delivery is disabled, no pack is active, or the player is not tracked, returns
+     * {@link PackDeliveryStatus#UNAVAILABLE}.
+     */
+    PlayerPackState packState(UUID playerId);
+
+    /**
+     * Returns {@code true} only when pack delivery is enabled, a compiled revision is active, and the player
+     * has successfully loaded that exact active revision. Consumers should fall back to vanilla visuals when
+     * this returns {@code false}.
+     */
+    boolean hasLoadedPack(UUID playerId);
+
+    /**
+     * Explicitly delivers the active compiled resource pack revision to an online player on the server thread.
+     * Returns {@code true} if the pack request was sent, or {@code false} if delivery is disabled, no compiled
+     * pack is active, or the player is offline.
+     */
+    boolean deliverPack(Player player);
+
     enum RegistrationState {
         OPEN,
         SEALED,
         CLOSED
+    }
+
+    enum PackDeliveryStatus {
+        UNAVAILABLE,
+        PENDING,
+        ACCEPTED,
+        DOWNLOADED,
+        LOADED,
+        DECLINED,
+        FAILED;
+
+        public boolean isLoaded() {
+            return this == LOADED;
+        }
+    }
+
+    /** Immutable read-only summary of the active compiled resource pack revision. */
+    record PackInfo(String revision, long sizeBytes, int packFormat, boolean deliveryEnabled) {
+        private static final Pattern SHA1_HEX = Pattern.compile("[0-9a-f]{40}");
+
+        public PackInfo {
+            Objects.requireNonNull(revision, "revision");
+            if (!SHA1_HEX.matcher(revision).matches()) {
+                throw new IllegalArgumentException("Pack revision must be 40 lowercase hex characters: " + revision);
+            }
+            if (sizeBytes <= 0) {
+                throw new IllegalArgumentException("Pack size must be positive: " + sizeBytes);
+            }
+            if (packFormat <= 0) {
+                throw new IllegalArgumentException("Pack format must be positive: " + packFormat);
+            }
+        }
+    }
+
+    /** Immutable per-player resource pack delivery status tied to a specific pack revision. */
+    record PlayerPackState(UUID playerId, String revision, PackDeliveryStatus status) {
+        public PlayerPackState {
+            Objects.requireNonNull(playerId, "playerId");
+            Objects.requireNonNull(status, "status");
+            if (status != PackDeliveryStatus.UNAVAILABLE && (revision == null || revision.isBlank())) {
+                throw new IllegalArgumentException("Pack revision is required when status is " + status);
+            }
+        }
+
+        public boolean isLoaded() {
+            return status.isLoaded();
+        }
+
+        public boolean isLoaded(String expectedRevision) {
+            return status.isLoaded() && expectedRevision != null && expectedRevision.equals(revision);
+        }
     }
 
     interface Scope extends AutoCloseable {

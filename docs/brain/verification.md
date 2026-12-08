@@ -2,6 +2,14 @@
 
 Use these records to check which artifact ran, what passed and how to repeat the checks. See the [current handoff](handoff.md) for the branch and next action.
 
+## S4.3 external pack delivery and per-player status tracking (`0.3.3`)
+
+On branch `feature/s4.3-pack-delivery` (based on `develop` at `8c2cbdc`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:
+- All 111 JUnit tests passed (`core-api`: 19; `core-platform`: 13, including 8 new MockBukkit tests in `BukkitPackDeliveryServiceTest`; `core-runtime`: 56, including 11 in `DefaultAssetServiceTest`; `core-plugin`: 23 in `RuntimeConfigLoaderTest`).
+- Checkstyle (`checkstyleMain` and `checkstyleTest`) passed across all modules with 0 warnings.
+- `:core-api:verifyApiBoundary` passed with zero PacketEvents or `core-runtime` references in `core-api`.
+- Pending: real Paper 132 and Spigot 4598 + vanilla 1.21.11 client smoke run against a local HTTP endpoint confirming pack load on accept and clean vanilla fallback on decline.
+
 ## S4.2 version-specific resource pack compiler (`0.3.2`)
 
 On branch `feature/s4.2-pack-compiler` (based on `develop` at `9ad2c47`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:

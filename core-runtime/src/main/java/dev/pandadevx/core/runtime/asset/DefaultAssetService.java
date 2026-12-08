@@ -2,6 +2,7 @@ package dev.pandadevx.core.runtime.asset;
 
 import dev.pandadevx.core.api.AssetService;
 import dev.pandadevx.core.api.AssetValidationException;
+import dev.pandadevx.core.platform.PackDelivery;
 import dev.pandadevx.core.runtime.asset.ModelReferenceExtractor.ModelReferences;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,10 +15,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
@@ -36,6 +39,7 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
 
     private final GlyphAllocationStore allocationStore;
     private final DeterministicGlyphAllocator glyphAllocator;
+    private final PackDelivery packDelivery;
     private final Runnable threadGuard;
 
     private final Map<Plugin, Set<OwnedScope>> owners = new HashMap<>();
@@ -50,14 +54,28 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
     private AssetSnapshot sealedSnapshot;
 
     public DefaultAssetService(GlyphAllocationStore allocationStore) {
-        this(allocationStore, new DeterministicGlyphAllocator(), DefaultAssetService::requirePrimaryThread);
+        this(allocationStore, new DeterministicGlyphAllocator(), PackDelivery.UNAVAILABLE,
+                DefaultAssetService::requirePrimaryThread);
+    }
+
+    public DefaultAssetService(GlyphAllocationStore allocationStore, PackDelivery packDelivery) {
+        this(allocationStore, new DeterministicGlyphAllocator(), packDelivery,
+                DefaultAssetService::requirePrimaryThread);
     }
 
     public DefaultAssetService(GlyphAllocationStore allocationStore,
                                DeterministicGlyphAllocator glyphAllocator,
                                Runnable threadGuard) {
+        this(allocationStore, glyphAllocator, PackDelivery.UNAVAILABLE, threadGuard);
+    }
+
+    public DefaultAssetService(GlyphAllocationStore allocationStore,
+                               DeterministicGlyphAllocator glyphAllocator,
+                               PackDelivery packDelivery,
+                               Runnable threadGuard) {
         this.allocationStore = Objects.requireNonNull(allocationStore, "allocationStore");
         this.glyphAllocator = Objects.requireNonNull(glyphAllocator, "glyphAllocator");
+        this.packDelivery = Objects.requireNonNull(packDelivery, "packDelivery");
         this.threadGuard = Objects.requireNonNull(threadGuard, "threadGuard");
     }
 
@@ -132,6 +150,45 @@ public final class DefaultAssetService implements AssetService, Listener, AutoCl
     public Optional<AssetSnapshot> snapshot() {
         threadGuard.run();
         return Optional.ofNullable(sealedSnapshot);
+    }
+
+    @Override
+    public Optional<PackInfo> activePack() {
+        threadGuard.run();
+        if (state == RegistrationState.CLOSED) {
+            return Optional.empty();
+        }
+        return packDelivery.activePack();
+    }
+
+    @Override
+    public PlayerPackState packState(UUID playerId) {
+        threadGuard.run();
+        Objects.requireNonNull(playerId, "playerId");
+        if (state == RegistrationState.CLOSED) {
+            return new PlayerPackState(playerId, null, PackDeliveryStatus.UNAVAILABLE);
+        }
+        return packDelivery.packState(playerId);
+    }
+
+    @Override
+    public boolean hasLoadedPack(UUID playerId) {
+        threadGuard.run();
+        Objects.requireNonNull(playerId, "playerId");
+        if (state == RegistrationState.CLOSED) {
+            return false;
+        }
+        return packDelivery.hasLoadedPack(playerId);
+    }
+
+    @Override
+    public boolean deliverPack(Player player) {
+        threadGuard.run();
+        Objects.requireNonNull(player, "player");
+        if (state == RegistrationState.CLOSED) {
+            return false;
+        }
+        return packDelivery.deliverPack(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

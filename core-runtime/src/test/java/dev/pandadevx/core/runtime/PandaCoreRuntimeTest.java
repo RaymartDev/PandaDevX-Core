@@ -7,7 +7,9 @@ import dev.pandadevx.core.api.PandaCore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
@@ -53,6 +55,26 @@ class PandaCoreRuntimeTest {
         @Override
         public Optional<AssetSnapshot> snapshot() {
             throw new AssertionError("Lifecycle tests do not read asset snapshots");
+        }
+
+        @Override
+        public Optional<PackInfo> activePack() {
+            throw new AssertionError("Lifecycle tests do not query active pack");
+        }
+
+        @Override
+        public PlayerPackState packState(UUID playerId) {
+            throw new AssertionError("Lifecycle tests do not query pack state");
+        }
+
+        @Override
+        public boolean hasLoadedPack(UUID playerId) {
+            throw new AssertionError("Lifecycle tests do not query loaded pack state");
+        }
+
+        @Override
+        public boolean deliverPack(Player player) {
+            throw new AssertionError("Lifecycle tests do not deliver packs");
         }
     });
     private final List<String> released = new ArrayList<>();
