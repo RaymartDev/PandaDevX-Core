@@ -60,5 +60,4 @@ Compact subsystem memory for Sprint 4 (`CORE-06`, `CORE-07`, `CORE-08`). Read th
 
 ## Next in M3
 
-- **S4.3 & S4.4 server smoke checks**: Run real Paper 132 and Spigot 4598 + vanilla 1.21.11 client smoke checks (pack accept load + decline fallback, custom item inventory/anvil/serialization round-trip, and custom textured passenger attachment) before checking off S4.3 and S4.4 in [sprint4.md](../mvp/sprint4.md).
-- **S4.5 (`0.4.0`)**: Cut `version/0.4.0`, record full M3 candidate verification, merge to `develop`, promote to `main`, and tag `v0.4.0`.
+- **S4.5 (`0.4.0`)**: Run the real Paper 132 and Spigot 4598 + vanilla 1.21.11 client exit checks (pack accept load + decline fallback, custom item inventory/anvil/serialization round-trip, custom textured passenger attachment, and clean teardown), record full M3 candidate verification in [verification](verification.md), cut `version/0.4.0`, merge to `develop`, promote to `main`, and tag `v0.4.0`.
