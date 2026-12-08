@@ -7,7 +7,7 @@ Compact subsystem memory for Sprint 2 (`0.1.1`–`0.2.0`, `CORE-01` & `CORE-02`)
 - **Entry point**: [PandaCorePlugin.java](../../core-plugin/src/main/java/dev/pandadevx/core/plugin/PandaCorePlugin.java).
   - Startup order: verify exact enabled PacketEvents version (`packetevents.version`) → `saveDefaultConfig()` → load & validate `config.yml` → construct services → `runtime.start(...)` (register cleanup as each resource is acquired) → publish `PandaCore` via Bukkit `ServicesManager` last.
   - Shutdown / rollback: [PandaCoreRuntime.java](../../core-runtime/src/main/java/dev/pandadevx/core/runtime/PandaCoreRuntime.java) drains its `Deque<Runnable>` cleanup stack in reverse acquisition order, continuing past cleanup failures and attaching suppressed exceptions. Scheduler closes before withdrawing the Bukkit service provider.
-- **Public facade**: [PandaCore.java](../../core-api/src/main/java/dev/pandadevx/core/api/PandaCore.java) exposes `scheduler()`, `text()`, `itemIdentity()`, `virtualDisplays()`, and `assets()`.
+- **Public facade**: [PandaCore.java](../../core-api/src/main/java/dev/pandadevx/core/api/PandaCore.java) exposes `scheduler()`, `text()`, `itemIdentity()`, `virtualDisplays()`, `assets()`, and `items()`.
 
 ## Configuration (`0.1.2`)
 

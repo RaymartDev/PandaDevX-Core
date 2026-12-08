@@ -8,10 +8,11 @@ commands:
     description: Exercise PandaCore scheduling, text, item identity or displays on a test server
     usage: |-
       /pandacoresmoke <owners|consumer-disable|core-disable|text|identity>
+      /pandacoresmoke item <give <player>|check>
       /pandacoresmoke display <back|head> <player>
       /pandacoresmoke display count <world>
       /pandacoresmoke display <remove|disable>
-      /pandacoresmoke virtual <back|head> <subject> <viewer> [movement|passenger]
+      /pandacoresmoke virtual <back|head|custom> <subject> <viewer> [hidden|pitch|always]
       /pandacoresmoke virtual <show|hide> <viewer>
       /pandacoresmoke virtual remove
     permission: pandacoretestconsumer.smoke

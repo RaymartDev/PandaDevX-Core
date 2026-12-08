@@ -2,6 +2,14 @@
 
 Use these records to check which artifact ran, what passed and how to repeat the checks. See the [current handoff](handoff.md) for the branch and next action.
 
+## S4.4 custom item registry, model binding and serialization (`0.3.4`)
+
+On branch `feature/s4.4-custom-items` (based on `develop` at `3a13f7b`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:
+- All 130 JUnit tests passed (`core-api`: 19; `core-platform`: 13; `core-runtime`: 75, including `DefaultItemServiceTest` (8), `ItemDefinitionTest` (3), `ItemModelBindingTest` (2), `BukkitVirtualDisplayServiceMetadataTest` (3), `ItemDisplayMetadataTest` (5, exercising real PacketEvents 2.14.0 1.21.11 `ComponentTypes.ITEM_MODEL` encoding/decoding/replacement), and `MinecraftVersionAdaptersTest` (2); `core-plugin`: 23).
+- Checkstyle (`checkstyleMain` and `checkstyleTest`) passed across all modules with 0 warnings.
+- `:core-api:verifyApiBoundary` passed with zero PacketEvents or `core-runtime` references in `core-api`.
+- Pending: real Paper 132 and Spigot 4598 + vanilla 1.21.11 client checks confirming a registered custom textured item (`testconsumer:traveler_backpack`) renders in inventory/hand and on a player's back via the S3.4 passenger attachment, preserves identity across anvil rename and serialization round-trip, and degrades cleanly to its vanilla base item when the pack is declined.
+
 ## S4.3 external pack delivery and per-player status tracking (`0.3.3`)
 
 On branch `feature/s4.3-pack-delivery` (based on `develop` at `8c2cbdc`), `.\gradlew.bat clean build` passed with Java 21 and Gradle 9.5.1:

@@ -5,18 +5,21 @@ import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import dev.pandadevx.core.runtime.asset.ResourcePackLayout;
 import dev.pandadevx.core.runtime.display.PlayerAttachmentGeometry;
+import dev.pandadevx.core.runtime.item.ItemModelBinder;
 import dev.pandadevx.core.runtime.minecraft.v1_21_11.ItemDisplayMetadata;
+import dev.pandadevx.core.runtime.minecraft.v1_21_11.ItemModelBinding;
 import dev.pandadevx.core.runtime.minecraft.v1_21_11.PlayerAttachments;
 import dev.pandadevx.core.runtime.minecraft.v1_21_11.ResourcePackFormat;
 import dev.pandadevx.core.runtime.packet.DisplayMetadataCodec;
 
-/** Selects the display adapters for the running Minecraft server at startup. */
+/** Selects the version-isolated Minecraft adapters for the running server at startup. */
 public final class MinecraftVersionAdapters {
     private record DisplayAdapters(DisplayMetadataCodec metadata, PlayerAttachmentGeometry geometry) { }
 
     private final ServerVersion serverVersion;
     private final DisplayAdapters displays;
     private final ResourcePackLayout resourcePack;
+    private final ItemModelBinder itemModel;
 
     public static MinecraftVersionAdapters detect() {
         return new MinecraftVersionAdapters(PacketEvents.getAPI().getServerManager().getVersion());
@@ -32,6 +35,10 @@ public final class MinecraftVersionAdapters {
             case V_1_21_11 -> new ResourcePackFormat();
             default -> null;
         };
+        itemModel = switch (serverVersion) {
+            case V_1_21_11 -> new ItemModelBinding();
+            default -> null;
+        };
     }
 
     public ResourcePackLayout resourcePackLayout() {
@@ -39,6 +46,13 @@ public final class MinecraftVersionAdapters {
             throw new IllegalStateException("No resource pack layout for Minecraft server " + serverVersion);
         }
         return resourcePack;
+    }
+
+    public ItemModelBinder itemModelBinder() {
+        if (itemModel == null) {
+            throw new IllegalStateException("No item model binder for Minecraft server " + serverVersion);
+        }
+        return itemModel;
     }
 
     public boolean acceptsClient(ClientVersion clientVersion) {
