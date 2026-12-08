@@ -125,6 +125,8 @@ The S4.2 compiler (`ResourcePackCompiler` + `PackBuildService`) compiles sealed 
 
 Pack delivery uses an externally hosted URL and matching hash for the compiled revision. Track client status by revision; fall back to vanilla items/GUI where feasible. Do not overwrite unrelated packs or global vanilla textures. External asset providers are future adapters.
 
+The S4.3 delivery service (`BukkitPackDeliveryService` + `PackDeliverySettings` in `core-platform`) validates `pack` configuration (`enabled`, `url` with optional `{sha1}` placeholder, `prompt`, `required`) at startup, sends compiled revisions additively via `Player#addResourcePack` keyed by a deterministic revision UUID (removing superseded PandaCore revisions via `Player#removeResourcePack`), filters `PlayerResourcePackStatusEvent` by UUID and pack ID, clears state on disconnect/shutdown, and exposes `activePack()`, `packState(UUID)`, `hasLoadedPack(UUID)`, and `deliverPack(Player)` through `AssetService`.
+
 ItemService translates logical model IDs into version-appropriate Minecraft item model metadata. PDC stores namespaced type, optional UUID instance and schema version. Keep logical definitions separate from mutable ItemStacks; clone templates before returning. Serialization is versioned and tested across supported versions. PDC is identification, not proof of ownership or a security boundary.
 
 ## 7. GUI engine

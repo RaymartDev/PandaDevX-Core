@@ -1,5 +1,11 @@
 # PandaCore changelog
 
+## 0.3.3 — External pack delivery and per-player status tracking
+
+- Add validated `pack` configuration (`enabled`, external `url` with optional `{sha1}` placeholder, optional `prompt`, `required`) to `config.yml` with strict startup validation that names the file and offending key on failure.
+- Deliver compiled resource pack revisions additively via `Player#addResourcePack` keyed by a deterministic per-revision UUID (`BukkitPackDeliveryService`) so unrelated server packs are preserved, removing stale PandaCore revisions on rebuild.
+- Track `PlayerResourcePackStatusEvent` per player UUID and pack revision (ignoring unrelated pack UUIDs and stale revisions), clean up on disconnect/shutdown, and expose `activePack()`, `packState(UUID)`, `hasLoadedPack(UUID)`, and `deliverPack(Player)` on `AssetService` for clean vanilla fallback.
+
 ## 0.3.2 — Version-specific resource pack compiler
 
 - Compile sealed `AssetSnapshot`s off the server thread via a bounded `TaskScope` worker (`PackBuildService` + `ResourcePackCompiler`) into deterministic `STORED` Minecraft Java 1.21.11 ZIP archives (`plugins/PandaCore/pack/pandacore-<sha1>.zip`) with an immutable `PackManifest`.

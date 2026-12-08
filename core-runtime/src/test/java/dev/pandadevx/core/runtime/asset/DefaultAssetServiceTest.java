@@ -4,17 +4,24 @@ import dev.pandadevx.core.api.AssetService.AllocatedGlyph;
 import dev.pandadevx.core.api.AssetService.AssetSnapshot;
 import dev.pandadevx.core.api.AssetService.GlyphAsset;
 import dev.pandadevx.core.api.AssetService.ModelAsset;
+import dev.pandadevx.core.api.AssetService.PackDeliveryStatus;
+import dev.pandadevx.core.api.AssetService.PackInfo;
+import dev.pandadevx.core.api.AssetService.PlayerPackState;
 import dev.pandadevx.core.api.AssetService.RegistrationState;
 import dev.pandadevx.core.api.AssetService.Scope;
 import dev.pandadevx.core.api.AssetService.TextureAsset;
 import dev.pandadevx.core.api.AssetValidationException;
 import dev.pandadevx.core.api.NamespacedKeys;
+import dev.pandadevx.core.platform.PackDelivery;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -312,6 +319,56 @@ class DefaultAssetServiceTest {
             assertEquals(0xE001, snap4.glyphCodepoint(texGamma).orElseThrow());
         }
         cycle4.close();
+    }
+
+    @Test
+    void delegatesPackDeliveryQueriesAndReturnsUnavailableAfterClose() {
+        UUID playerId = UUID.randomUUID();
+        String rev = "0123456789abcdef0123456789abcdef01234567";
+        PackInfo info = new PackInfo(rev, 256L, 75, true);
+        PlayerPackState loaded = new PlayerPackState(playerId, rev, PackDeliveryStatus.LOADED);
+        PackDelivery stubDelivery = new PackDelivery() {
+            @Override
+            public Optional<PackInfo> activePack() {
+                return Optional.of(info);
+            }
+
+            @Override
+            public PlayerPackState packState(UUID id) {
+                return playerId.equals(id) ? loaded : new PlayerPackState(id, null, PackDeliveryStatus.UNAVAILABLE);
+            }
+
+            @Override
+            public boolean hasLoadedPack(UUID id) {
+                return playerId.equals(id);
+            }
+
+            @Override
+            public boolean deliverPack(Player player) {
+                return true;
+            }
+        };
+        Player stubPlayer = (Player) Proxy.newProxyInstance(
+                Player.class.getClassLoader(),
+                new Class<?>[] {Player.class},
+                (instance, method, args) -> null);
+
+        DefaultAssetService service = new DefaultAssetService(
+                new JsonGlyphAllocationStore(tempDir.resolve("glyphs.json")),
+                new DeterministicGlyphAllocator(),
+                stubDelivery,
+                () -> { });
+
+        assertEquals(Optional.of(info), service.activePack());
+        assertEquals(loaded, service.packState(playerId));
+        assertTrue(service.hasLoadedPack(playerId));
+        assertTrue(service.deliverPack(stubPlayer));
+
+        service.close();
+        assertTrue(service.activePack().isEmpty());
+        assertEquals(PackDeliveryStatus.UNAVAILABLE, service.packState(playerId).status());
+        assertFalse(service.hasLoadedPack(playerId));
+        assertFalse(service.deliverPack(stubPlayer));
     }
 
     private DefaultAssetService newService(Path storePath) {

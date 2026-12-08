@@ -1,3 +1,12 @@
 # Maximum number of tasks waiting for a worker. Accepts integers from 1 to 4096.
 worker:
   queue-capacity: 256
+
+# External resource pack delivery settings.
+# When enabled is true, url must be an http:// or https:// URL hosting the compiled pack ZIP
+# (optional {sha1} placeholder expands to the compiled revision SHA-1).
+pack:
+  enabled: false
+  url: ""
+  prompt: ""
+  required: false

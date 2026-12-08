@@ -32,7 +32,17 @@ Compact subsystem memory for Sprint 4 (`CORE-06`, `CORE-07`, `CORE-08`). Read th
   - [PackBuildService.java](../../core-runtime/src/main/java/dev/pandadevx/core/runtime/asset/PackBuildService.java): owns a `TaskScope` from `SchedulerService`, runs `ResourcePackCompiler#write` on the bounded worker thread, publishes the latest `PackManifest` in an `AtomicReference` on completion, supersedes stale rebuilds by generation counter, and discards post-close completions.
   - [PandaCorePlugin.java](../../core-plugin/src/main/java/dev/pandadevx/core/plugin/PandaCorePlugin.java) starts `PackBuildService` and hooks `assets.onSealed(snapshot -> packs.rebuild(snapshot, this::reportPackBuild))`.
 
+## Implemented: S4.3 — External pack delivery and per-player status tracking (`0.3.3`)
+
+- **Public API (`core-api`)**:
+  - [AssetService.java](../../core-api/src/main/java/dev/pandadevx/core/api/AssetService.java): adds `PackDeliveryStatus` (`UNAVAILABLE`, `PENDING`, `ACCEPTED`, `DOWNLOADED`, `LOADED`, `DECLINED`, `FAILED`), `PackInfo(revision, sizeBytes, packFormat, deliveryEnabled)`, `PlayerPackState(playerId, revision, status)`, and `activePack()`, `packState(UUID)`, `hasLoadedPack(UUID)`, `deliverPack(Player)`.
+- **Configuration (`core-platform` / `core-plugin`)**:
+  - [PackDeliverySettings.java](../../core-platform/src/main/java/dev/pandadevx/core/platform/PackDeliverySettings.java) + [RuntimeConfigLoader.java](../../core-plugin/src/main/java/dev/pandadevx/core/plugin/RuntimeConfigLoader.java) + [config.yml](../../core-plugin/src/main/resources/config.yml): validates `pack.enabled` (boolean), `pack.url` (`http://` or `https://` URI with optional `{sha1}` placeholder, required when `enabled` is true), `pack.prompt` (optional string), and `pack.required` (optional boolean) without type coercion.
+- **Delivery & status tracking (`core-platform` — `dev.pandadevx.core.platform`)**:
+  - [BukkitPackDeliveryService.java](../../core-platform/src/main/java/dev/pandadevx/core/platform/BukkitPackDeliveryService.java) + [PackSender.java](../../core-platform/src/main/java/dev/pandadevx/core/platform/PackSender.java) + [BukkitPackSender.java](../../core-platform/src/main/java/dev/pandadevx/core/platform/BukkitPackSender.java): derives a deterministic pack UUID per revision (`UUID.nameUUIDFromBytes("pandacore:pack:" + sha1)`), sends additive `Player#addResourcePack` requests (leaving unrelated server packs untouched), removes previous PandaCore revision UUIDs on upgrade via `Player#removeResourcePack`, filters `PlayerResourcePackStatusEvent` by player UUID + active pack UUID, clears state on `PlayerQuitEvent` and `close()`, and delivers automatically on `PlayerJoinEvent` and on new revision activation.
+  - [PandaCorePlugin.java](../../core-plugin/src/main/java/dev/pandadevx/core/plugin/PandaCorePlugin.java) wires `BukkitPackDeliveryService` into `DefaultAssetService`, registers its lifecycle inside `runtime.start(...)`, and calls `activateRevision(...)` on successful `PackBuildService` completion.
+
 ## Next in M3
 
-- **S4.3 (`0.3.3`)**: Validated `pack` config in `config.yml`, external URL delivery, and per-player `PlayerResourcePackStatusEvent` tracking.
+- **S4.3 server smoke check**: Run real Paper 132 and Spigot 4598 + vanilla 1.21.11 client smoke checks with a local HTTP URL (accept load + decline fallback) before checking off S4.3 in [sprint4.md](../mvp/sprint4.md).
 - **S4.4 (`0.3.4`)**: `ItemService` fluent builder, 1.21.11 item model binding, PDC identity, versioned serialization, and custom-item passenger attachments.
