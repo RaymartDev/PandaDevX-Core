@@ -4,7 +4,7 @@
 
 PandaCore is the shared Java plugin framework behind **PandaDevX**. It provides reusable infrastructure for custom items, packet-based visuals, resource packs, textured inventories and persistence on modern Minecraft Java Edition servers — without requiring client-side mods.
 
-**Status.** The `0.3.0` release delivers the M1 Bukkit runtime and M2 visual transport (virtual passenger attachments). The `0.3.3` development build adds the S4.1 asset registry/glyph allocator (`AssetService`), S4.2 Minecraft 1.21.11 resource pack compiler, and S4.3 external pack delivery with per-player status tracking. The features below describe the full MVP scope.
+**Status.** The `0.3.0` release delivers the M1 Bukkit runtime and M2 visual transport (virtual passenger attachments). The `0.3.4` development build adds the M3 asset and custom item subsystems: S4.1 asset registry/glyph allocator (`AssetService`), S4.2 Minecraft 1.21.11 resource pack compiler, S4.3 external pack delivery with per-player status tracking, and S4.4 custom item registry, model binding, serialization, and custom-modeled virtual attachments (`ItemService`). The features below describe the full MVP scope.
 
 ## Features
 
@@ -86,16 +86,16 @@ The build produces two PandaCore artifacts and a separate test plugin.
 
 | Build output | Use |
 | --- | --- |
-| `core-plugin/build/libs/PandaCore-0.3.3.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
-| `core-api/build/libs/panda-core-api-0.3.3.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
-| `test-consumer/build/libs/test-consumer-0.3.3.jar` | Install on a test server to exercise service discovery, scheduler teardown, text and item identity. Look for `Acquired the PandaCore service` in its enable log. |
+| `core-plugin/build/libs/PandaCore-0.3.4.jar` | Install on the server. It provides the service and requires enabled PacketEvents 2.14.0. |
+| `core-api/build/libs/panda-core-api-0.3.4.jar` | Use on the consumer's compile classpath alongside the Bukkit API. |
+| `test-consumer/build/libs/test-consumer-0.3.4.jar` | Install on a test server to exercise service discovery, scheduler teardown, text, item identity, custom items and displays. Look for `Acquired the PandaCore service` in its enable log. |
 
 Use the same plugin JAR on both Paper and Spigot. Each test server uses this layout.
 
 ```text
 plugins/
 ├── packetevents-spigot-2.14.0.jar
-└── PandaCore-0.3.3.jar
+└── PandaCore-0.3.4.jar
 ```
 
 Resource packs require a configured reachable hosting URL; built-in hosting is not part of the MVP.

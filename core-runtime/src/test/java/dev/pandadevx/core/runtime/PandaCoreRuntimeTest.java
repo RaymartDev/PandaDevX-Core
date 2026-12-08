@@ -3,12 +3,15 @@ package dev.pandadevx.core.runtime;
 import dev.pandadevx.core.api.AssetService;
 import dev.pandadevx.core.api.ItemIdentity;
 import dev.pandadevx.core.api.ItemIdentityStore;
+import dev.pandadevx.core.api.ItemService;
 import dev.pandadevx.core.api.PandaCore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -75,6 +78,96 @@ class PandaCoreRuntimeTest {
         @Override
         public boolean deliverPack(Player player) {
             throw new AssertionError("Lifecycle tests do not deliver packs");
+        }
+    }, new ItemService() {
+        @Override
+        public Scope openScope(Plugin owner) {
+            throw new AssertionError("Lifecycle tests do not open item scopes");
+        }
+
+        @Override
+        public Optional<ItemDefinition> definition(NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not query items");
+        }
+
+        @Override
+        public Map<NamespacedKey, ItemDefinition> definitions() {
+            throw new AssertionError("Lifecycle tests do not list items");
+        }
+
+        @Override
+        public ItemStack createTemplate(NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not create templates");
+        }
+
+        @Override
+        public ItemStack createItem(NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not create items");
+        }
+
+        @Override
+        public ItemStack createItem(NamespacedKey id, int amount) {
+            throw new AssertionError("Lifecycle tests do not create items");
+        }
+
+        @Override
+        public ItemStack createItem(NamespacedKey id, UUID instanceId) {
+            throw new AssertionError("Lifecycle tests do not create items");
+        }
+
+        @Override
+        public ItemStack createVanillaFallback(NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not create fallback items");
+        }
+
+        @Override
+        public ItemStack createVanillaFallback(NamespacedKey id, UUID instanceId) {
+            throw new AssertionError("Lifecycle tests do not create fallback items");
+        }
+
+        @Override
+        public ItemStack createItemFor(UUID playerId, NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not create player items");
+        }
+
+        @Override
+        public ItemStack createItemFor(UUID playerId, NamespacedKey id, UUID instanceId) {
+            throw new AssertionError("Lifecycle tests do not create player items");
+        }
+
+        @Override
+        public boolean applyVisualFor(ItemStack item, UUID playerId) {
+            throw new AssertionError("Lifecycle tests do not apply item visuals");
+        }
+
+        @Override
+        public Optional<ItemIdentity> identify(ItemStack item) {
+            throw new AssertionError("Lifecycle tests do not identify items");
+        }
+
+        @Override
+        public Optional<ItemDefinition> definitionOf(ItemStack item) {
+            throw new AssertionError("Lifecycle tests do not inspect item definitions");
+        }
+
+        @Override
+        public boolean isRegisteredItem(ItemStack item, NamespacedKey id) {
+            throw new AssertionError("Lifecycle tests do not match items");
+        }
+
+        @Override
+        public Optional<NamespacedKey> boundModel(ItemStack item) {
+            throw new AssertionError("Lifecycle tests do not inspect item models");
+        }
+
+        @Override
+        public String serialize(ItemStack item) {
+            throw new AssertionError("Lifecycle tests do not serialize items");
+        }
+
+        @Override
+        public ItemStack deserialize(String serialized) {
+            throw new AssertionError("Lifecycle tests do not deserialize items");
         }
     });
     private final List<String> released = new ArrayList<>();

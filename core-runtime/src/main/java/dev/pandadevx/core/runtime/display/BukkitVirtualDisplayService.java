@@ -16,8 +16,10 @@ import java.util.SequencedSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -38,6 +40,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
     private final Plugin plugin;
     private final PacketEventsDisplayTransport packets;
     private final MinecraftVersionAdapters minecraft;
+    private final Predicate<UUID> hasLoadedPack;
     private final Map<Plugin, Set<OwnedScope>> owners = new HashMap<>();
     private final Map<UUID, Audience> audiences = new HashMap<>();
     private final SequencedSet<Tracking> pending = new LinkedHashSet<>();
@@ -46,9 +49,25 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
 
     public BukkitVirtualDisplayService(Plugin plugin, PacketEventsDisplayTransport packets,
                                        MinecraftVersionAdapters minecraft) {
-        this.plugin = plugin;
-        this.packets = packets;
-        this.minecraft = minecraft;
+        this(plugin, packets, minecraft, viewerId -> false);
+    }
+
+    public BukkitVirtualDisplayService(Plugin plugin, PacketEventsDisplayTransport packets,
+                                       MinecraftVersionAdapters minecraft, Predicate<UUID> hasLoadedPack) {
+        this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this.packets = Objects.requireNonNull(packets, "packets");
+        this.minecraft = Objects.requireNonNull(minecraft, "minecraft");
+        this.hasLoadedPack = Objects.requireNonNull(hasLoadedPack, "hasLoadedPack");
+    }
+
+    /** Resolves the effective display metadata for a viewer based on whether they loaded the active resource pack. */
+    static DisplayUpdate resolveMetadata(Appearance appearance, boolean packLoaded) {
+        Objects.requireNonNull(appearance, "appearance");
+        float scale = appearance.scale();
+        String itemKey = appearance.item().getKey().toString();
+        NamespacedKey model = appearance.itemModel();
+        boolean useModel = model != null && (NamespacedKey.MINECRAFT.equals(model.getNamespace()) || packLoaded);
+        return new DisplayUpdate(itemKey, useModel ? model.toString() : null, new Scale(scale, scale, scale));
     }
 
     public void start(Consumer<Runnable> onClose) {
@@ -202,7 +221,9 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
         private final WearerVisibility wearerVisibility;
         private final Map<UUID, Tracking> viewers = new HashMap<>();
         private Appearance appearance;
-        private DisplayUpdate metadata;
+        private DisplayUpdate vanillaMetadata;
+        private DisplayUpdate customMetadata;
+        private boolean requiresPack;
         private boolean closed;
 
         private OwnedDisplay(OwnedScope scope, UUID subjectId, Appearance appearance,
@@ -217,8 +238,17 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
         public void update(Appearance appearance) {
             requireOpen();
             this.appearance = Objects.requireNonNull(appearance);
-            float scale = appearance.scale();
-            metadata = new DisplayUpdate(appearance.item().getKey().toString(), new Scale(scale, scale, scale));
+            vanillaMetadata = resolveMetadata(appearance, false);
+            customMetadata = resolveMetadata(appearance, true);
+            NamespacedKey model = appearance.itemModel();
+            requiresPack = model != null && !NamespacedKey.MINECRAFT.equals(model.getNamespace());
+        }
+
+        private DisplayUpdate metadataFor(UUID viewerId) {
+            if (!requiresPack || hasLoadedPack.test(viewerId)) {
+                return customMetadata;
+            }
+            return vanillaMetadata;
         }
 
         @Override
@@ -303,6 +333,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
                 despawn(viewer);
             }
             AttachmentFrame frame = frames.computeIfAbsent(display, ignored -> display.frame(subject));
+            DisplayUpdate targetMetadata = display.metadataFor(audience.viewerId);
             boolean passenger = display.isAttachment();
             if (spawned == null) {
                 Connection connection = packets.connection(viewer);
@@ -311,7 +342,7 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
                     int subjectId = subject.getEntityId();
                     int[] initialPassengers = passenger ? subject.getPassengers().stream().filter(viewer::canSee)
                             .mapToInt(Entity::getEntityId).toArray() : null;
-                    connection.spawn(id, frame.position(), display.metadata, frame.transform());
+                    connection.spawn(id, frame.position(), targetMetadata, frame.transform());
                     if (passenger) {
                         try {
                             connection.mount(subjectId, id, initialPassengers);
@@ -324,17 +355,17 @@ public final class BukkitVirtualDisplayService implements VirtualDisplayService,
                             throw failure;
                         }
                     }
-                    spawned = new Spawn(id, subjectId, connection, frame, display.metadata);
+                    spawned = new Spawn(id, subjectId, connection, frame, targetMetadata);
                     audience.spawnedIds.add(id);
                 }
                 return;
             }
-            DisplayUpdate changedItem = display.metadata.equals(spawned.metadata) ? null : display.metadata;
+            DisplayUpdate changedItem = targetMetadata.equals(spawned.metadata) ? null : targetMetadata;
             DisplayTransform changedTransform = Objects.equals(frame.transform(), spawned.frame.transform())
                     ? null : frame.transform();
             if (changedItem != null || changedTransform != null) {
                 spawned.connection.update(spawned.id, changedItem, changedTransform);
-                spawned.metadata = display.metadata;
+                spawned.metadata = targetMetadata;
             }
             if (!passenger && !frame.position().equals(spawned.frame.position())) {
                 spawned.connection.move(spawned.id, frame.position());

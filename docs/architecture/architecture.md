@@ -60,7 +60,7 @@ Dependencies should flow from orchestration to service contracts and adapters. A
 
 ## 4. Public API and lifecycle
 
-The published `dev.pandadevx.core.api.PandaCore` interface supports discovery and exposes `scheduler()`, `text()`, `itemIdentity()`, `virtualDisplays()`, and `assets()`. The other methods below illustrate planned contracts.
+The published `dev.pandadevx.core.api.PandaCore` interface supports discovery and exposes `scheduler()`, `text()`, `itemIdentity()`, `virtualDisplays()`, `assets()`, and `items()`. The other methods below illustrate planned contracts.
 
 ```java
 public interface PandaCore {
@@ -128,6 +128,8 @@ Pack delivery uses an externally hosted URL and matching hash for the compiled r
 The S4.3 delivery service (`BukkitPackDeliveryService` + `PackDeliverySettings` in `core-platform`) validates `pack` configuration (`enabled`, `url` with optional `{sha1}` placeholder, `prompt`, `required`) at startup, sends compiled revisions additively via `Player#addResourcePack` keyed by a deterministic revision UUID (removing superseded PandaCore revisions via `Player#removeResourcePack`), filters `PlayerResourcePackStatusEvent` by UUID and pack ID, clears state on disconnect/shutdown, and exposes `activePack()`, `packState(UUID)`, `hasLoadedPack(UUID)`, and `deliverPack(Player)` through `AssetService`.
 
 ItemService translates logical model IDs into version-appropriate Minecraft item model metadata. PDC stores namespaced type, optional UUID instance and schema version. Keep logical definitions separate from mutable ItemStacks; clone templates before returning. Serialization is versioned and tested across supported versions. PDC is identification, not proof of ownership or a security boundary.
+
+The S4.4 implementation exposes `ItemService` on `PandaCore#items()` with plugin-owned registration scopes (`PluginDisableEvent` cleanup), immutable `ItemDefinition` records built through a fluent builder, cached defensive-copy templates, Minecraft 1.21.11 model binding isolated behind `ItemModelBinder` (`runtime.minecraft.v1_21_11.ItemModelBinding`), PDC identity backed by `ItemIdentityStore`, pack-aware vanilla fallback (`createItemFor`, `applyVisualFor`), and versioned JSON serialization (`schemaVersion: 1` via `ItemSerializer` preserving Bukkit metadata and rejecting malformed inputs by field). `VirtualDisplayService.Appearance` accepts optional custom item models (`Appearance.ofItem(ItemDefinition, ...)`) encoded via `ComponentTypes.ITEM_MODEL` patches in `ItemDisplayMetadata`, with per-viewer pack fallback in `BukkitVirtualDisplayService`.
 
 ## 7. GUI engine
 

@@ -1,5 +1,12 @@
 # PandaCore changelog
 
+## 0.3.4 — Custom item registry, model binding and serialization
+
+- Expose `ItemService` on `PandaCore#items()` with plugin-owned scopes, a fluent `ItemDefinition.Builder`, immutable definitions returning defensive-copy `ItemStack` templates, PDC type/instance/schema identity backed by `ItemIdentityStore`, and pack-aware vanilla fallback helpers (`createVanillaFallback`, `createItemFor`, `applyVisualFor`).
+- Isolate Minecraft 1.21.11 `minecraft:item_model` binding behind `ItemModelBinder` (`runtime.minecraft.v1_21_11.ItemModelBinding`), selected centrally via `MinecraftVersionAdapters#itemModelBinder()`.
+- Add versioned JSON item serialization (`schemaVersion = 1` via `ItemSerializer`) preserving type, instance UUID, bound model, anvil renames, lore, flags, and Bukkit metadata while rejecting malformed or unsupported inputs with field-specific errors.
+- Support custom item models on `VirtualDisplayService.Appearance` (`Appearance.ofItem(ItemDefinition, ...)`), encoding explicit `ComponentTypes.ITEM_MODEL` patches in `ItemDisplayMetadata` and resolving custom vs. vanilla fallback metadata per viewer via `AssetService#hasLoadedPack(UUID)`.
+
 ## 0.3.3 — External pack delivery and per-player status tracking
 
 - Add validated `pack` configuration (`enabled`, external `url` with optional `{sha1}` placeholder, optional `prompt`, `required`) to `config.yml` with strict startup validation that names the file and offending key on failure.

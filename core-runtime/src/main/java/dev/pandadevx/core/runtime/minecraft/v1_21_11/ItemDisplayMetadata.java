@@ -1,11 +1,14 @@
 package dev.pandadevx.core.runtime.minecraft.v1_21_11;
 
+import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemModel;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.item.type.ItemType;
 import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.resources.ResourceLocation;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.pandadevx.core.runtime.packet.DisplayMetadataCodec;
@@ -15,6 +18,7 @@ import dev.pandadevx.core.runtime.packet.DisplayUpdate.Scale;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.joml.Quaternionf;
 
 /** ItemDisplay metadata layout for Minecraft Java 1.21.11. */
@@ -52,7 +56,7 @@ public final class ItemDisplayMetadata implements DisplayMetadataCodec {
                 metadata.add(scale(update.scale()));
             }
             if (update.itemKey() != null) {
-                metadata.add(item(update.itemKey()));
+                metadata.add(item(update.itemKey(), update.itemModelKey()));
             }
         }
         return metadata;
@@ -61,17 +65,24 @@ public final class ItemDisplayMetadata implements DisplayMetadataCodec {
     @Override
     public DisplayUpdate decode(List<EntityData<?>> metadata) {
         String itemKey = null;
+        String itemModelKey = null;
         Scale scale = null;
         for (EntityData<?> entry : metadata) {
             if (isItem(entry)) {
                 ItemStack stack = (ItemStack) entry.getValue();
                 itemKey = stack.getType().getName().toString();
+                Optional<?> patched = stack.getComponents().getPatches().get(ComponentTypes.ITEM_MODEL);
+                if (patched != null && patched.isPresent() && patched.get() instanceof ItemModel model) {
+                    itemModelKey = model.getModelLocation().toString();
+                } else {
+                    itemModelKey = null;
+                }
             } else if (isScale(entry)) {
                 Vector3f vector = (Vector3f) entry.getValue();
                 scale = new Scale(vector.x, vector.y, vector.z);
             }
         }
-        return itemKey == null && scale == null ? null : new DisplayUpdate(itemKey, scale);
+        return itemKey == null && scale == null ? null : new DisplayUpdate(itemKey, itemModelKey, scale);
     }
 
     @Override
@@ -80,12 +91,13 @@ public final class ItemDisplayMetadata implements DisplayMetadataCodec {
                 || (before.scale() == null) != (after.scale() == null)) {
             throw new IllegalArgumentException("An intercepted display update can only replace fields it contains");
         }
-        boolean changeItem = !Objects.equals(before.itemKey(), after.itemKey());
+        boolean changeItem = !Objects.equals(before.itemKey(), after.itemKey())
+                || !Objects.equals(before.itemModelKey(), after.itemModelKey());
         boolean changeScale = !Objects.equals(before.scale(), after.scale());
         List<EntityData<?>> result = new ArrayList<>(metadata.size());
         for (EntityData<?> entry : metadata) {
             if (changeItem && isItem(entry)) {
-                result.add(item(after.itemKey()));
+                result.add(item(after.itemKey(), after.itemModelKey()));
             } else if (changeScale && isScale(entry)) {
                 result.add(scale(after.scale()));
             } else {
@@ -107,14 +119,22 @@ public final class ItemDisplayMetadata implements DisplayMetadataCodec {
         return new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, new Vector3f(scale.x(), scale.y(), scale.z()));
     }
 
-    private static EntityData<ItemStack> item(String key) {
+    private static EntityData<ItemStack> item(String key, String modelKey) {
         ItemType type = ItemTypes.getByName(key);
         if (type == null || type.getId(CLIENT_VERSION) < 0) {
             throw new IllegalArgumentException("Unknown Minecraft " + CLIENT_VERSION.getReleaseName()
                     + " item key: " + key);
         }
-        ItemStack stack = type == ItemTypes.AIR ? ItemStack.EMPTY
-                : ItemStack.builder().type(type).amount(1).version(CLIENT_VERSION).build();
-        return new EntityData<>(ITEM_STACK, EntityDataTypes.ITEMSTACK, stack);
+        if (type == ItemTypes.AIR) {
+            return new EntityData<>(ITEM_STACK, EntityDataTypes.ITEMSTACK, ItemStack.EMPTY);
+        }
+        ItemStack.Builder builder = ItemStack.builder()
+                .type(type)
+                .amount(1)
+                .version(CLIENT_VERSION);
+        if (modelKey != null) {
+            builder.component(ComponentTypes.ITEM_MODEL, new ItemModel(new ResourceLocation(modelKey)));
+        }
+        return new EntityData<>(ITEM_STACK, EntityDataTypes.ITEMSTACK, builder.build());
     }
 }

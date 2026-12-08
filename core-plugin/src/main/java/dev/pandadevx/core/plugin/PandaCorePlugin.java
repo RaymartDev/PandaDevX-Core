@@ -13,6 +13,7 @@ import dev.pandadevx.core.runtime.asset.PackBuildService;
 import dev.pandadevx.core.runtime.asset.PackManifest;
 import dev.pandadevx.core.runtime.asset.ResourcePackCompiler;
 import dev.pandadevx.core.runtime.display.BukkitVirtualDisplayService;
+import dev.pandadevx.core.runtime.item.DefaultItemService;
 import dev.pandadevx.core.runtime.minecraft.MinecraftVersionAdapters;
 import dev.pandadevx.core.runtime.packet.PacketEventsDisplayTransport;
 import java.io.File;
@@ -40,15 +41,19 @@ public final class PandaCorePlugin extends JavaPlugin {
             BukkitSchedulerService scheduler = new BukkitSchedulerService(this, settings.workerQueueCapacity());
             MinecraftVersionAdapters minecraft = MinecraftVersionAdapters.detect();
             PacketEventsDisplayTransport packets = new PacketEventsDisplayTransport(minecraft);
-            BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft);
             Path glyphStorePath = getDataFolder().toPath().resolve("assets").resolve("glyph-allocations.json");
             BukkitPackDeliveryService packDelivery = new BukkitPackDeliveryService(settings.pack());
             DefaultAssetService assets = new DefaultAssetService(new JsonGlyphAllocationStore(glyphStorePath),
                     packDelivery);
             PackBuildService packs = new PackBuildService(new ResourcePackCompiler(minecraft.resourcePackLayout()),
                     getDataFolder().toPath().resolve("pack"));
-            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), new BukkitItemIdentityStore(this),
-                    displays, assets);
+            BukkitItemIdentityStore itemIdentity = new BukkitItemIdentityStore(this);
+            DefaultItemService items = new DefaultItemService(itemIdentity, minecraft.itemModelBinder(),
+                    assets::hasLoadedPack);
+            BukkitVirtualDisplayService displays = new BukkitVirtualDisplayService(this, packets, minecraft,
+                    assets::hasLoadedPack);
+            runtime = new PandaCoreRuntime(settings, scheduler, new BukkitTextService(), itemIdentity,
+                    displays, assets, items);
             ServicesManager services = getServer().getServicesManager();
             PandaCore provider = runtime;
             runtime.start(onClose -> {
@@ -66,6 +71,7 @@ public final class PandaCorePlugin extends JavaPlugin {
                 packets.start(onClose);
                 displays.start(onClose);
                 assets.start(this, onClose);
+                items.start(this, onClose);
                 assets.onSealed(snapshot -> packs.rebuild(snapshot,
                         (manifest, failure) -> reportPackBuild(packDelivery, manifest, failure)));
                 services.register(PandaCore.class, provider, this, ServicePriority.Normal);

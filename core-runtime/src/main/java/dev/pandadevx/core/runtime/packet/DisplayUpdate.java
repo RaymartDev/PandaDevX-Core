@@ -1,10 +1,17 @@
 package dev.pandadevx.core.runtime.packet;
 
-/** A vanilla item key and display scale. Either field may be absent in a partial update. */
-public record DisplayUpdate(String itemKey, Scale scale) {
+/** An item key, optional custom item model key, and display scale. Item or scale may be absent in a partial update. */
+public record DisplayUpdate(String itemKey, String itemModelKey, Scale scale) {
+    public DisplayUpdate(String itemKey, Scale scale) {
+        this(itemKey, null, scale);
+    }
+
     public DisplayUpdate {
         if (itemKey == null && scale == null) {
             throw new IllegalArgumentException("A display update needs an item key or scale");
+        }
+        if (itemModelKey != null && itemKey == null) {
+            throw new IllegalArgumentException("A display update with an item model key requires an item key");
         }
     }
 

@@ -11,4 +11,6 @@ public interface PandaCore {
     VirtualDisplayService virtualDisplays();
 
     AssetService assets();
+
+    ItemService items();
 }
